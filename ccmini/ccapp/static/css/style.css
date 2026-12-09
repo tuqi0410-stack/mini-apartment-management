@@ -1,0 +1,76 @@
+:root {
+  --mau-chinh: #0F766E;
+  --mau-chinh-dam: #115E59;
+  --mau-nen: #F4F7F6;
+  --mau-chu: #1F2937;
+}
+
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.noi-dung {
+  flex: 1;
+}
+
+h1, h2, h3, h4 {
+  font-weight: 700;
+  color: var(--mau-chinh-dam);
+}
+
+.container {
+  max-width: 1320px;
+}
+
+.tieu-de-trang {
+  text-align: center;
+  font-size: 1.75rem;
+  margin: 24px 0;
+}
+
+.thanh-menu {
+  background-color: var(--mau-chinh);
+}
+
+.chan-trang {
+  margin-top: 32px;
+  padding: 16px;
+  background-color: var(--mau-chinh-dam);
+  color: #fff;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.btn-primary, .btn-success {
+  background-color: var(--mau-chinh);
+  border-color: var(--mau-chinh);
+}
+
+.btn-primary:hover, .btn-success:hover {
+  background-color: var(--mau-chinh-dam);
+  border-color: var(--mau-chinh-dam);
+}
+
+.table thead th {
+  background-color: var(--mau-chinh);
+  color: #fff;
+}
+
+.the-hop-dong {
+  background-color: #fff;
+  border: 2px solid #D1D5DB;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.the-do {
+  background-color: #FEE2E2;
+  border-color: #DC2626;
+}
+
+.the-vang {
+  background-color: #FEF3C7;
+  border-color: #F59E0B;
+}
