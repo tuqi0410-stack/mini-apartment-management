@@ -1,10 +1,57 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Title</title>
-</head>
-<body>
+{% extends 'layout/base.html' %}
+{% block content %}
+<h1 class="tieu-de-trang">Quản lý căn hộ</h1>
 
-</body>
-</html>
+<form method="GET" class="mb-3">
+    <div class="row g-2">
+        <div class="col-12 col-md-4">
+            <input type="text" name="kw" class="form-control" placeholder="Tìm mã căn"
+                   value="{{ request.args.get('kw') or '' }}">
+        </div>
+        <div class="col-12 col-md-5">
+            <select name="tinh_trang" class="form-select">
+                <option value="">Tất cả tình trạng</option>
+                <option value="Trống" {{ 'selected' if request.args.get('tinh_trang') == 'Trống' }}>Trống</option>
+                <option value="Đang thuê" {{ 'selected' if request.args.get('tinh_trang') == 'Đang thuê' }}>Đang thuê</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-grid">
+            <button class="btn btn-primary">Tìm kiếm</button>
+        </div>
+    </div>
+</form>
+
+{% if can_hos %}
+<div class="row g-3">
+    {% for c in can_hos %}
+    <div class="col-12 col-sm-6 col-lg-3">
+        <div class="card h-100">
+            <img class="card-img-top anh-can-ho" src="{{ c.hinhAnh }}" alt="Căn {{ c.maCan }}">
+            <div class="card-body">
+                <h5 class="card-title">{{ c.maCan }}</h5>
+                <p class="card-text mb-1">{{ c.loaiPhong }} - {{ c.dienTich }} m²</p>
+                {% if c.tinhTrang == 'Trống' %}
+                    <span class="badge bg-success">Trống</span>
+                {% else %}
+                    <span class="badge bg-secondary">Đang thuê</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<ul class="pagination mt-3">
+    {% for i in range(1, pages + 1) %}
+    <li class="page-item {{ 'active' if i == page }}">
+        <a class="page-link"
+           href="/can-ho?page={{ i }}&kw={{ request.args.get('kw') or '' }}&tinh_trang={{ request.args.get('tinh_trang') or '' }}">{{ i }}</a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% else %}
+<div class="alert alert-warning">Không tìm thấy căn hộ nào!</div>
+{% endif %}
+{% endblock %}

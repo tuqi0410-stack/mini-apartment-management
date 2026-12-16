@@ -1,19 +1,28 @@
-from sqlalchemy import Column, Integer, BigInteger, String, Float, Boolean, Date, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, BigInteger, String, Float, Boolean, Date, DateTime, ForeignKey, Enum
 from sqlalchemy.orm import relationship
 from ccapp import db, app
 from flask_login import UserMixin
 from datetime import datetime, date, timedelta
+from enum import Enum as RoleEnum
+
+ANH_MAC_DINH = 'https://placehold.co/600x400?text=Can+ho'
 
 
-class QuanLy(db.Model, UserMixin):
-    maQL = Column(Integer, primary_key=True, autoincrement=True)
+class VaiTroEnum(RoleEnum):
+    CHU_CAN_HO = 1
+    QUAN_LY = 2
+
+
+class NguoiDung(db.Model, UserMixin):
+    maND = Column(Integer, primary_key=True, autoincrement=True)
     hoTen = Column(String(100), nullable=False)
     tenDangNhap = Column(String(50), nullable=False, unique=True)
     matKhau = Column(String(100), nullable=False)
-    thongBaos = relationship('ThongBao', backref='quanLy', lazy=True)
+    vaiTro = Column(Enum(VaiTroEnum), default=VaiTroEnum.QUAN_LY)
+    thongBaos = relationship('ThongBao', backref='nguoiDung', lazy=True)
 
     def get_id(self):
-        return str(self.maQL)
+        return str(self.maND)
 
     def __str__(self):
         return self.hoTen
@@ -27,6 +36,7 @@ class CanHo(db.Model):
     chiSoDienHienTai = Column(Integer, default=0)
     chiSoNuocHienTai = Column(Integer, default=0)
     hopDongs = relationship('HopDong', backref='canHo', lazy=True)
+    hinhAnh = Column(String(300), default=ANH_MAC_DINH)
 
     def __str__(self):
         return self.maCan
@@ -92,7 +102,7 @@ class HoaDon(db.Model):
 
 class ThongBao(db.Model):
     maTB = Column(Integer, primary_key=True, autoincrement=True)
-    maQL = Column(Integer, ForeignKey(QuanLy.maQL), nullable=False)
+    maND = Column(Integer, ForeignKey(NguoiDung.maND), nullable=False)
     tieuDe = Column(String(150), nullable=False)
     noiDung = Column(String(500), nullable=False)
     loaiTB = Column(String(30), nullable=False)
@@ -107,22 +117,35 @@ if __name__ == '__main__':
 
         import hashlib
 
-        u = QuanLy(hoTen='Quản lý', tenDangNhap='admin', matKhau=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()))
+        # u phải đứng trước chu để u có maND = 1 (ThongBao bên dưới gắn với maND = 1)
+        u = NguoiDung(hoTen='Quản lý', tenDangNhap='admin',
+                      matKhau=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()),
+                      vaiTro=VaiTroEnum.QUAN_LY)
+        chu = NguoiDung(hoTen='Chủ căn hộ', tenDangNhap='chu',
+                        matKhau=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()),
+                        vaiTro=VaiTroEnum.CHU_CAN_HO)
         qd = QuyDinh(maQD=1, donGiaDien=3500, donGiaNuoc=25000, donGiaPhiDichVu=50000,
                      soNguoiToiDa=4, mucPhiPhatQuaHan=100000, giaThuePhong=4000000)
 
-        c1 = CanHo(maCan='A101', dienTich=25, loaiPhong='Studio', tinhTrang='Đang thuê')
-        c2 = CanHo(maCan='A102', dienTich=32, loaiPhong='1PN', tinhTrang='Đang thuê')
-        c3 = CanHo(maCan='A103', dienTich=40, loaiPhong='2PN', tinhTrang='Đang thuê')
-        c4 = CanHo(maCan='A104', dienTich=28, loaiPhong='Studio', tinhTrang='Đang thuê')
-        c5 = CanHo(maCan='A105', dienTich=35, loaiPhong='1PN')
+        c1 = CanHo(maCan='A101', dienTich=25, loaiPhong='Studio', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images1.jpg')
+        c2 = CanHo(maCan='A102', dienTich=32, loaiPhong='1PN', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254609/images_11.jpg')
+        c3 = CanHo(maCan='A103', dienTich=40, loaiPhong='2PN', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images.jpg')
+        c4 = CanHo(maCan='A104', dienTich=28, loaiPhong='Studio', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_1.jpg')
+        c5 = CanHo(maCan='A105', dienTich=35, loaiPhong='1PN',tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_3.jpg')
+        c6 = CanHo(maCan='A201', dienTich=28, loaiPhong='Studio', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_2.jpg')
+        c7 = CanHo(maCan='A202', dienTich=30, loaiPhong='Studio', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_4.jpg')
+        c8 = CanHo(maCan='A203', dienTich=35, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_5.jpg')
+        c9 = CanHo(maCan='A204', dienTich=35, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_7.jpg')
+        c10 = CanHo(maCan='A205', dienTich=40, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_8.jpg')
+        c11 = CanHo(maCan='A206', dienTich=45, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_6.jpg')
+        c12 = CanHo(maCan='A207', dienTich=50, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_9.jpg')
 
         k1 = KhachThue(hoTen='Nguyễn Văn A', cccd='079200000001', sdt='0901000001')
         k2 = KhachThue(hoTen='Trần Thị B', cccd='079200000002', sdt='0901000002')
         k3 = KhachThue(hoTen='Lê Văn C', cccd='079200000003', sdt='0901000003')
         k4 = KhachThue(hoTen='Phạm Thị D', cccd='079200000004', sdt='0901000004')
 
-        db.session.add_all([u, qd, c1, c2, c3, c4, c5, k1, k2, k3, k4])
+        db.session.add_all([u, chu, qd, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, k1, k2, k3, k4])
         db.session.commit()
 
         homNay = date.today()
@@ -148,7 +171,7 @@ if __name__ == '__main__':
                     chiSoDienCu=100, chiSoDienMoi=180, chiSoNuocCu=5, chiSoNuocMoi=8,
                     tienPhong=4000000, tienDien=280000, tienNuoc=75000, phiDichVu=100000,
                     tongTien=4455000, phiPhat=100000, ngayLap=homNay - timedelta(days=20))
-        tb = ThongBao(maQL=1, tieuDe='Thanh toán thành công', noiDung='Căn hộ A101 đã thanh toán hóa đơn.',
+        tb = ThongBao(maND=1, tieuDe='Thanh toán thành công', noiDung='Căn hộ A101 đã thanh toán hóa đơn.',
                       loaiTB='Thanh toán', trangThaiDoc=True)
 
         db.session.add_all([d1, d2, tb])
