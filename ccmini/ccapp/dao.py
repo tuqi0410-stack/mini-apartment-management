@@ -1,7 +1,9 @@
-from ccapp.models import NguoiDung, VaiTroEnum, ThongBao, HopDong, CanHo, HoaDon, QuyDinh
+from ccapp.models import NguoiDung, VaiTroEnum, ThongBao, HopDong, CanHo, HoaDon, QuyDinh, KhachThue
 import hashlib
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
 from ccapp import db, app
+from sqlalchemy import func
+import calendar
 
 
 def authenticate(username, password):
@@ -124,3 +126,145 @@ def add_nguoi_dung(ho_ten, username, password):
                    matKhau=password, vaiTro=VaiTroEnum.QUAN_LY)
     db.session.add(nd)
     db.session.commit()
+
+#--------------------------------------------------
+#TrungTrangTongQuan
+def thong_ke_tinh_trang_phong():
+    tong_phong = CanHo.query.count()
+    dang_thue = CanHo.query.filter(CanHo.tinhTrang == 'Đang thuê').count()
+    trong = CanHo.query.filter(CanHo.tinhTrang == 'Trống').count()
+
+    ti_le_thue = round(dang_thue * 100 / tong_phong, 1) if tong_phong > 0 else 0
+    ti_le_trong = round(trong * 100 / tong_phong, 1) if tong_phong > 0 else 0
+
+    return {
+        'tong_phong': tong_phong,
+        'dang_thue': dang_thue,
+        'trong': trong,
+        'ti_le_thue': ti_le_thue,
+        'ti_le_trong': ti_le_trong
+    }
+
+def _cong_thang(ky, offset):
+    nam, thang = map(int, ky.split('-'))
+    tong_thang = nam * 12 + (thang - 1) + offset
+    return f"{tong_thang // 12:04d}-{tong_thang % 12 + 1:02d}"
+
+def _danh_sach_thang(tu_thang, den_thang):
+    y1, m1 = map(int, tu_thang.split('-'))
+    y2, m2 = map(int, den_thang.split('-'))
+    start = y1 * 12 + (m1 - 1)
+    end = y2 * 12 + (m2 - 1)
+    return [f"{t // 12:04d}-{t % 12 + 1:02d}" for t in range(start, end + 1)]
+
+def lay_khoang_mac_dinh_6_thang():
+    den_thang = date.today().strftime('%Y-%m')
+    tu_thang = _cong_thang(den_thang, -5)
+    return tu_thang, den_thang
+
+def thong_ke_doanh_thu(tu_thang=None, den_thang=None):
+    mac_dinh_tu, mac_dinh_den = lay_khoang_mac_dinh_6_thang()
+
+    if not tu_thang and not den_thang:
+        tu_thang, den_thang = mac_dinh_tu, mac_dinh_den
+    elif tu_thang and not den_thang:
+        den_thang = mac_dinh_den if tu_thang <= mac_dinh_den else tu_thang
+    elif den_thang and not tu_thang:
+        tu_thang = _cong_thang(den_thang, -5)
+
+    if tu_thang > den_thang:
+        raise ValueError('Khoảng thời gian không hợp lệ!')
+
+    ds_ky = _danh_sach_thang(tu_thang, den_thang)
+
+    rows = (db.session.query(HoaDon.kyHoaDon, func.sum(HoaDon.tongTien + HoaDon.phiPhat))
+            .filter(HoaDon.trangThaiThanhToan == 'Đã thanh toán',
+                    HoaDon.kyHoaDon >= tu_thang,
+                    HoaDon.kyHoaDon <= den_thang)
+            .group_by(HoaDon.kyHoaDon)
+            .all())
+
+    du_lieu_map = {ky: int(tong or 0) for ky, tong in rows}
+    labels = [f"Tháng {int(ky.split('-')[1])}/{ky.split('-')[0]}" for ky in ds_ky]
+    values = [du_lieu_map.get(ky, 0) for ky in ds_ky]
+
+    return {
+        'tu_thang': tu_thang,
+        'den_thang': den_thang,
+        'labels': labels,
+        'values': values,
+        'co_du_lieu': any(v > 0 for v in values)
+    }
+
+def doanh_thu_thang_hien_tai():
+    ky_hien_tai = date.today().strftime('%Y-%m')
+    tong = (db.session.query(func.sum(HoaDon.tongTien + HoaDon.phiPhat))
+            .filter(HoaDon.trangThaiThanhToan == 'Đã thanh toán',
+                    HoaDon.kyHoaDon == ky_hien_tai)
+            .scalar())
+    return int(tong or 0)
+
+def _loc_hop_dong_sap_het_han(so_ngay=30):
+    hom_nay = date.today()
+    han = hom_nay + timedelta(days=so_ngay)
+    return (HopDong.query
+            .filter(HopDong.trangThai == 'Còn hiệu lực',
+                    HopDong.ngayKetThuc >= hom_nay,
+                    HopDong.ngayKetThuc <= han))
+
+
+def lay_hop_dong_sap_het_han(so_ngay=30, page=1, page_size=3):
+    start = (page - 1) * page_size
+    return (_loc_hop_dong_sap_het_han(so_ngay)
+            .order_by(HopDong.ngayKetThuc.asc())
+            .slice(start, start + page_size)
+            .all())
+
+
+def dem_hop_dong_sap_het_han(so_ngay=30):
+    return _loc_hop_dong_sap_het_han(so_ngay).count()
+#TrungTrangTongQuan
+
+#TrungTrangHopDong
+def load_hop_dong(trang_thai=None):
+    query = HopDong.query
+    if trang_thai:
+        query = query.filter(HopDong.trangThai == trang_thai)
+    return query.order_by(HopDong.maHD.desc()).all()
+
+
+def load_can_ho_trong():
+    return CanHo.query.filter(CanHo.tinhTrang == 'Trống').order_by(CanHo.maCan).all()
+
+
+def lap_hop_dong(ma_can, ho_ten, cccd, sdt, so_nguoi_o, ngay_bat_dau, thoi_han_thang, tien_coc):
+    can = CanHo.query.get(ma_can)
+    qd = QuyDinh.query.get(1)
+
+    if not can or can.tinhTrang != 'Trống':
+        raise ValueError('Căn hộ không hợp lệ hoặc đang được thuê!')
+    if so_nguoi_o < 1 or so_nguoi_o > qd.soNguoiToiDa:
+        raise ValueError(f'Số người ở phải từ 1 đến {qd.soNguoiToiDa} người theo quy định!')
+    if thoi_han_thang < 1 or tien_coc <= 0:
+        raise ValueError('Thời hạn thuê và tiền đặt cọc phải lớn hơn 0!')
+
+    ngay_bd = datetime.strptime(ngay_bat_dau, '%Y-%m-%d').date()
+    tong_thang = ngay_bd.month - 1 + thoi_han_thang
+    nam_kt = ngay_bd.year + tong_thang // 12
+    thang_kt = tong_thang % 12 + 1
+    ngay_kt = date(nam_kt, thang_kt, min(ngay_bd.day, calendar.monthrange(nam_kt, thang_kt)[1]))
+
+    khach = KhachThue.query.filter(KhachThue.cccd == cccd.strip()).first()
+    if not khach:
+        khach = KhachThue(hoTen=ho_ten.strip(), cccd=cccd.strip(), sdt=sdt.strip())
+        db.session.add(khach)
+        db.session.flush()
+
+    hd = HopDong(maCan=ma_can, maKhach=khach.maKhach, ngayBatDau=ngay_bd,
+                 thoiHanThang=thoi_han_thang, ngayKetThuc=ngay_kt,
+                 soNguoiO=so_nguoi_o, tienCoc=tien_coc, giaThue=qd.giaThuePhong)
+    can.tinhTrang = 'Đang thuê'
+
+    db.session.add(hd)
+    db.session.commit()
+#TrungTrangHopDong

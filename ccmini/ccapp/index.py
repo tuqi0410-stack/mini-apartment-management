@@ -80,7 +80,32 @@ def dang_ky_process():
 def tong_quan_view():
     if khong_co_quyen_chu():
         return redirect('/')
-    return render_template('tong_quan.html')
+
+    tu_thang = request.args.get('tu_thang') or None
+    den_thang = request.args.get('den_thang') or None
+    dang_loc = bool(tu_thang or den_thang)
+    page = max(1, int(request.args.get('page', 1)))
+    so_hd_moi_trang = 3
+
+    try:
+        tk_doanh_thu = dao.thong_ke_doanh_thu(tu_thang=tu_thang, den_thang=den_thang)
+    except ValueError as e:
+        flash(str(e), 'danger')
+        tk_doanh_thu = dao.thong_ke_doanh_thu()
+        dang_loc = False
+
+    hop_dongs = dao.lay_hop_dong_sap_het_han(so_ngay=30, page=page, page_size=so_hd_moi_trang)
+    pages = math.ceil(dao.dem_hop_dong_sap_het_han(so_ngay=30) / so_hd_moi_trang)
+
+    return render_template('tong_quan.html',
+                           tk_phong=dao.thong_ke_tinh_trang_phong(),
+                           doanh_thu_thang=dao.doanh_thu_thang_hien_tai(),
+                           tk_doanh_thu=tk_doanh_thu,
+                           dang_loc=dang_loc,
+                           hop_dongs_sap_het_han=hop_dongs,
+                           page=page,
+                           pages=pages,
+                           hom_nay=date.today())
 
 
 @app.route('/can-ho')
@@ -99,7 +124,29 @@ def can_ho_view():
 @app.route('/hop-dong')
 @login_required
 def hop_dong_view():
-    return render_template('hop_dong.html')
+    hop_dongs = dao.load_hop_dong(trang_thai=request.args.get('trang_thai'))
+    return render_template('hop_dong.html',
+                           hop_dongs=hop_dongs,
+                           can_ho_trong=dao.load_can_ho_trong(),
+                           qd=dao.load_quy_dinh())
+
+
+@app.route('/hop-dong/lap', methods=['POST'])
+@login_required
+def lap_hop_dong_process():
+    try:
+        dao.lap_hop_dong(ma_can=request.form.get('maCan'),
+                         ho_ten=request.form.get('hoTen'),
+                         cccd=request.form.get('cccd'),
+                         sdt=request.form.get('sdt'),
+                         so_nguoi_o=int(request.form.get('soNguoiO')),
+                         ngay_bat_dau=request.form.get('ngayBatDau'),
+                         thoi_han_thang=int(request.form.get('thoiHanThang')),
+                         tien_coc=int(request.form.get('tienCoc')))
+        flash('Lập hợp đồng thành công!', 'success')
+    except ValueError as e:
+        flash(str(e), 'danger')
+    return redirect('/hop-dong')
 
 
 @app.route('/hoa-don')
