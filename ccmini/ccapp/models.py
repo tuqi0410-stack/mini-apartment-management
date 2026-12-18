@@ -62,6 +62,16 @@ class QuyDinh(db.Model):
     mucPhiPhatQuaHan = Column(BigInteger, nullable=False)
     giaThuePhong = Column(BigInteger, nullable=False)
 
+    @classmethod
+    def get_instance(cls):
+        qd = cls.query.get(1)
+        if not qd:
+            qd = cls(maQD=1, donGiaDien=3500, donGiaNuoc=25000, donGiaPhiDichVu=50000,
+                     soNguoiToiDa=4, mucPhiPhatQuaHan=100000, giaThuePhong=4000000)
+            db.session.add(qd)
+            db.session.commit()
+        return qd
+
 
 class HopDong(db.Model):
     maHD = Column(Integer, primary_key=True, autoincrement=True)
@@ -134,11 +144,11 @@ if __name__ == '__main__':
         c5 = CanHo(maCan='A105', dienTich=35, loaiPhong='1PN',tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_3.jpg')
         c6 = CanHo(maCan='A201', dienTich=28, loaiPhong='Studio', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_2.jpg')
         c7 = CanHo(maCan='A202', dienTich=30, loaiPhong='Studio', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_4.jpg')
-        c8 = CanHo(maCan='A203', dienTich=35, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_5.jpg')
-        c9 = CanHo(maCan='A204', dienTich=35, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_7.jpg')
-        c10 = CanHo(maCan='A205', dienTich=40, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_8.jpg')
-        c11 = CanHo(maCan='A206', dienTich=45, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_6.jpg')
-        c12 = CanHo(maCan='A207', dienTich=50, loaiPhong='1P', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_9.jpg')
+        c8 = CanHo(maCan='A203', dienTich=35, loaiPhong='1PN', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_5.jpg')
+        c9 = CanHo(maCan='A204', dienTich=35, loaiPhong='1PN', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_7.jpg')
+        c10 = CanHo(maCan='A205', dienTich=40, loaiPhong='1PN', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_8.jpg')
+        c11 = CanHo(maCan='A206', dienTich=45, loaiPhong='1PN', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_6.jpg')
+        c12 = CanHo(maCan='A207', dienTich=50, loaiPhong='1PN', tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254607/images_9.jpg')
 
         k1 = KhachThue(hoTen='Nguyễn Văn A', cccd='079200000001', sdt='0901000001')
         k2 = KhachThue(hoTen='Trần Thị B', cccd='079200000002', sdt='0901000002')

@@ -148,6 +148,15 @@ def lap_hop_dong_process():
         flash(str(e), 'danger')
     return redirect('/hop-dong')
 
+@app.route('/hop-dong/<int:ma_hd>/thanh-ly', methods=['POST'])
+@login_required
+def thanh_ly_hop_dong_process(ma_hd):
+    try:
+        dao.thanh_ly_hop_dong(ma_hd)
+        flash('Thanh lý hợp đồng thành công! Căn hộ đã chuyển về trạng thái Trống.', 'success')
+    except ValueError as e:
+        flash(str(e), 'danger')
+    return redirect('/hop-dong')
 
 @app.route('/hoa-don')
 @login_required

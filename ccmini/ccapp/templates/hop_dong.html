@@ -9,8 +9,10 @@
         <div class="col-12 col-md-9">
             <select name="trang_thai" class="form-select">
                 <option value="">Tất cả trạng thái</option>
-                <option value="Còn hiệu lực" {{ 'selected' if request.args.get('trang_thai') == 'Còn hiệu lực' }}>Còn hiệu lực</option>
-                <option value="Đã thanh lý" {{ 'selected' if request.args.get('trang_thai') == 'Đã thanh lý' }}>Đã thanh lý</option>
+                <option value="Còn hiệu lực" {{
+                'selected' if request.args.get('trang_thai') == 'Còn hiệu lực' }}>Còn hiệu lực</option>
+                <option value="Đã thanh lý" {{
+                'selected' if request.args.get('trang_thai') == 'Đã thanh lý' }}>Đã thanh lý</option>
             </select>
         </div>
         <div class="col-12 col-md-3 d-grid">
@@ -23,25 +25,105 @@
 <div class="table-responsive">
     <table class="table table-hover table-striped align-middle">
         <thead>
-            <tr>
-                <th>Mã HĐ</th><th>Phòng</th><th>Đại diện</th>
-                <th>Số người</th><th>Bắt đầu</th><th>Kết thúc</th>
-            </tr>
+        <tr>
+            <th>Mã HĐ</th>
+            <th>Phòng</th>
+            <th>Đại diện</th>
+            <th>Số người</th>
+            <th>Bắt đầu</th>
+            <th>Kết thúc</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+        </tr>
         </thead>
         <tbody>
-            {% for hd in hop_dongs %}
-            <tr>
-                <td>{{ "HD" + "{:03d}".format(hd.maHD) }}</td>
-                <td>{{ hd.maCan }}</td>
-                <td>{{ hd.khachThue.hoTen }}</td>
-                <td>{{ hd.soNguoiO }}</td>
-                <td>{{ hd.ngayBatDau.strftime('%d/%m/%Y') }}</td>
-                <td>{{ hd.ngayKetThuc.strftime('%d/%m/%Y') }}</td>
-            </tr>
-            {% endfor %}
+        {% for hd in hop_dongs %}
+        <tr>
+            <td>{{ "HD" + "{:03d}".format(hd.maHD) }}</td>
+            <td>{{ hd.maCan }}</td>
+            <td>{{ hd.khachThue.hoTen }}</td>
+            <td>{{ hd.soNguoiO }}</td>
+            <td>{{ hd.ngayBatDau.strftime('%d/%m/%Y') }}</td>
+            <td>{{ hd.ngayKetThuc.strftime('%d/%m/%Y') }}</td>
+            <td>
+                {% if hd.trangThai == 'Còn hiệu lực' %}
+                <span class="badge bg-success">Còn hiệu lực</span>
+                {% else %}
+                <span class="badge bg-secondary">Đã thanh lý</span>
+                {% endif %}
+            </td>
+            <td>
+                <div class="d-flex gap-1">
+                    <button type="button" class="btn btn-sm btn-primary"
+                            data-bs-toggle="modal" data-bs-target="#chiTietHD{{ hd.maHD }}">
+                        Chi tiết
+                    </button>
+                    {% if hd.trangThai == 'Còn hiệu lực' %}
+                    <button type="button" class="btn btn-sm btn-danger"
+                            data-bs-toggle="modal" data-bs-target="#thanhLyHD{{ hd.maHD }}">
+                        Thanh lý
+                    </button>
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
         </tbody>
     </table>
 </div>
+
+{% for hd in hop_dongs %}
+<div class="modal fade" id="chiTietHD{{ hd.maHD }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chi tiết hợp đồng {{ "HD" + "{:03d}".format(hd.maHD) }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2"><strong>Căn hộ:</strong> {{ hd.maCan }} ({{ hd.canHo.loaiPhong }} - {{ hd.canHo.dienTich }} m²)</p>
+                <p class="mb-2"><strong>Khách thuê đại diện:</strong> {{ hd.khachThue.hoTen }}</p>
+                <p class="mb-2"><strong>CCCD:</strong> {{ hd.khachThue.cccd }}</p>
+                <p class="mb-2"><strong>Số điện thoại:</strong> {{ hd.khachThue.sdt }}</p>
+                <p class="mb-2"><strong>Số người ở:</strong> {{ hd.soNguoiO }} người</p>
+                <p class="mb-2"><strong>Ngày bắt đầu:</strong> {{ hd.ngayBatDau.strftime('%d/%m/%Y') }}</p>
+                <p class="mb-2"><strong>Thời hạn:</strong> {{ hd.thoiHanThang }} tháng</p>
+                <p class="mb-2"><strong>Ngày kết thúc:</strong> {{ hd.ngayKetThuc.strftime('%d/%m/%Y') }}</p>
+                <p class="mb-2"><strong>Giá thuê:</strong> {{ "{:,.0f}".format(hd.giaThue).replace(',', '.') }} VNĐ/tháng</p>
+                <p class="mb-2"><strong>Tiền cọc:</strong> {{ "{:,.0f}".format(hd.tienCoc).replace(',', '.') }} VNĐ</p>
+                <p class="mb-0"><strong>Trạng thái:</strong> {{ hd.trangThai }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if hd.trangThai == 'Còn hiệu lực' %}
+<div class="modal fade" id="thanhLyHD{{ hd.maHD }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">Xác nhận thanh lý</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                Bạn có chắc chắn muốn thanh lý hợp đồng <strong>{{ "HD" + "{:03d}".format(hd.maHD) }}</strong>
+                và trả căn hộ <strong>{{ hd.maCan }}</strong> về trạng thái <strong>Trống</strong> không?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <form method="POST" action="/hop-dong/{{ hd.maHD }}/thanh-ly">
+                    <button type="submit" class="btn btn-danger">Xác nhận thanh lý</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
 {% else %}
 <div class="alert alert-warning">Không tìm thấy hợp đồng nào!</div>
 {% endif %}

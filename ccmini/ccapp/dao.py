@@ -35,7 +35,7 @@ def load_hop_dong_con_hieu_luc():
 
 def ap_dung_phi_phat_qua_han():
     han_chot = date.today() - timedelta(days=15)
-    qd = QuyDinh.query.get(1)
+    qd = QuyDinh.get_instance()
     qua_han = HoaDon.query.filter(HoaDon.trangThaiThanhToan == 'Chưa thanh toán',
                                   HoaDon.ngayLap < han_chot,
                                   HoaDon.phiPhat == 0).all()
@@ -46,7 +46,7 @@ def ap_dung_phi_phat_qua_han():
 def lap_hoa_don(ma_hd, ky, dien_moi, nuoc_moi, phi_phat_sinh):
     hd = HopDong.query.get(ma_hd)
     can = hd.canHo
-    qd = QuyDinh.query.get(1)
+    qd = QuyDinh.get_instance()
 
     if HoaDon.query.filter(HoaDon.maHD == ma_hd, HoaDon.kyHoaDon == ky).first():
         raise ValueError('Hợp đồng này đã có hóa đơn của kỳ ' + ky + '!')
@@ -71,12 +71,12 @@ def lap_hoa_don(ma_hd, ky, dien_moi, nuoc_moi, phi_phat_sinh):
     db.session.commit()
 
 def load_quy_dinh():
-    return QuyDinh.query.get(1)
+    return QuyDinh.get_instance()
 
 def cap_nhat_quy_dinh(dien, nuoc, dich_vu, nguoi_toi_da, phi_phat, gia_thue):
     if min(dien, nuoc, dich_vu, phi_phat, gia_thue) < 0 or nguoi_toi_da < 1:
         raise ValueError('Giá trị không hợp lệ: không được âm, số người tối đa phải từ 1!')
-    qd = QuyDinh.query.get(1)
+    qd = QuyDinh.get_instance()
     qd.donGiaDien = dien
     qd.donGiaNuoc = nuoc
     qd.donGiaPhiDichVu = dich_vu
@@ -239,7 +239,7 @@ def load_can_ho_trong():
 
 def lap_hop_dong(ma_can, ho_ten, cccd, sdt, so_nguoi_o, ngay_bat_dau, thoi_han_thang, tien_coc):
     can = CanHo.query.get(ma_can)
-    qd = QuyDinh.query.get(1)
+    qd = QuyDinh.get_instance()
 
     if not can or can.tinhTrang != 'Trống':
         raise ValueError('Căn hộ không hợp lệ hoặc đang được thuê!')
@@ -267,4 +267,18 @@ def lap_hop_dong(ma_can, ho_ten, cccd, sdt, so_nguoi_o, ngay_bat_dau, thoi_han_t
 
     db.session.add(hd)
     db.session.commit()
+
+#khiemcodephu
+def thanh_ly_hop_dong(ma_hd):
+    hd = HopDong.query.get(ma_hd)
+    if not hd:
+        raise ValueError('Không tìm thấy hợp đồng!')
+    if hd.trangThai != 'Còn hiệu lực':
+        raise ValueError('Hợp đồng này đã được thanh lý trước đó!')
+
+    hd.trangThai = 'Đã thanh lý'
+    hd.canHo.tinhTrang = 'Trống'
+    db.session.commit()
+
+#khiemcodephu
 #TrungTrangHopDong
