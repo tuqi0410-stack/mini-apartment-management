@@ -1,0 +1,19 @@
+<li class="nav-item dropdown">
+  <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+    🔔 {% if soChuaDoc > 0 %}<span class="badge bg-danger">{{ soChuaDoc }}</span>{% endif %}
+  </a>
+  <ul class="dropdown-menu dropdown-menu-end" style="min-width: 320px;">
+    {% for t in thongBaoMoi %}
+    <li>
+      <a class="dropdown-item text-wrap {{ 'fw-bold' if not t.trangThaiDoc }}" href="/thong-bao">
+        <div>{{ t.tieuDe }}</div>
+        <small class="text-muted">{{ t.noiDung }}</small>
+      </a>
+    </li>
+    {% else %}
+    <li><span class="dropdown-item-text text-muted">Chưa có thông báo</span></li>
+    {% endfor %}
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item text-center" href="/thong-bao">Xem tất cả</a></li>
+  </ul>
+</li>

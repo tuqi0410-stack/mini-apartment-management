@@ -4,7 +4,8 @@ from datetime import date, timedelta, datetime
 from ccapp import db, app
 from sqlalchemy import func
 import calendar
-
+from urllib.parse import quote
+from ccapp.observer import HoaDonSubject, NguoiDungObserver
 
 def authenticate(username, password):
     password = str(hashlib.md5(password.strip().encode('utf-8')).hexdigest())
@@ -282,3 +283,66 @@ def thanh_ly_hop_dong(ma_hd):
 
 #khiemcodephu
 #TrungTrangHopDong
+
+# ---------------- Thanh toán hóa đơn ----------------
+def _cau_hinh_vietqr():
+    try:
+        from ccapp import config_local as c
+    except ImportError:
+        c = None
+    return (getattr(c, 'VIETQR_BANK_ID', 'vcb'),
+            getattr(c, 'VIETQR_ACCOUNT_NO', '0000000000'),
+            getattr(c, 'VIETQR_ACCOUNT_NAME', 'CHU CAN HO'))
+
+
+def so_tien_can_thu(hoa_don):
+    return hoa_don.tongTien + (hoa_don.phiPhat or 0)
+
+
+def tao_url_qr(hoa_don):
+    """Ảnh QR từ API https://img.vietqr.io"""
+    bank, so_tk, ten_tk = _cau_hinh_vietqr()
+    noi_dung = f'HDN{hoa_don.maHoaDon:03d} {hoa_don.hopDong.maCan} {hoa_don.kyHoaDon}'
+    return (f'https://img.vietqr.io/image/{bank}-{so_tk}-compact2.png'
+            f'?amount={so_tien_can_thu(hoa_don)}'
+            f'&addInfo={quote(noi_dung)}&accountName={quote(ten_tk)}')
+
+
+def get_hoa_don(ma_hoa_don):
+    return HoaDon.query.get(ma_hoa_don)
+
+
+def thanh_toan_hoa_don(ma_hoa_don, phuong_thuc):
+    """phuong_thuc: 'Tiền mặt' hoặc 'VietQR'. Phát sự kiện qua Observer -> ThongBao."""
+    if phuong_thuc not in ('Tiền mặt', 'VietQR'):
+        raise ValueError('Phương thức thanh toán không hợp lệ!')
+    hd = HoaDon.query.get(ma_hoa_don)
+    if not hd:
+        raise ValueError('Không tìm thấy hóa đơn!')
+    if hd.trangThaiThanhToan == 'Đã thanh toán':
+        raise ValueError('Hóa đơn này đã được thanh toán trước đó!')
+
+    hd.trangThaiThanhToan = 'Đã thanh toán'
+    hd.ngayThanhToan = datetime.now()
+    hd.phuongThucThanhToan = phuong_thuc
+    if phuong_thuc == 'VietQR':
+        hd.hinhAnhQR = tao_url_qr(hd)
+        hd.maGiaoDich = 'GD' + datetime.now().strftime('%Y%m%d%H%M%S') + f'{hd.maHoaDon:03d}'
+
+    subject = HoaDonSubject()
+    for nd in NguoiDung.query.all():
+        subject.attach(NguoiDungObserver(nd.maND))
+    subject.phat_su_kien_thanh_toan(hd, phuong_thuc)
+    db.session.commit()
+
+
+# ---------------- Thông báo ----------------
+def load_thong_bao(ma_nd, limit=None):
+    q = ThongBao.query.filter(ThongBao.maND == ma_nd).order_by(ThongBao.ngayTao.desc(), ThongBao.maTB.desc())
+    return q.limit(limit).all() if limit else q.all()
+
+
+def danh_dau_da_doc(ma_nd):
+    ThongBao.query.filter(ThongBao.maND == ma_nd, ThongBao.trangThaiDoc == False) \
+        .update({ThongBao.trangThaiDoc: True})
+    db.session.commit()

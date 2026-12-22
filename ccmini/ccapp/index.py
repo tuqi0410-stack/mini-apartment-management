@@ -166,9 +166,9 @@ def hoa_don_view():
                                 trang_thai=request.args.get('trang_thai'))
     han_chot = date.today() - timedelta(days=15)
     return render_template('hoa_don.html', hoa_dons=hoa_dons, han_chot=han_chot,
-                           hop_dongs=dao.load_hop_dong_con_hieu_luc())
-
-
+                           hop_dongs=dao.load_hop_dong_con_hieu_luc(),
+                           tao_url_qr=dao.tao_url_qr,
+                           so_tien_can_thu=dao.so_tien_can_thu)
 @app.route('/hoa-don/lap', methods=['POST'])
 @login_required
 def lap_hoa_don_process():
@@ -182,7 +182,17 @@ def lap_hoa_don_process():
     except ValueError as e:
         flash(str(e), 'danger')
     return redirect('/hoa-don')
-
+@app.route('/api/hoa-don/<int:ma_hoa_don>/pay', methods=['post'])
+@login_required
+def pay_hoa_don(ma_hoa_don):
+    phuong_thuc = 'VietQR' if request.json.get('phuongThuc') == 'qr' else 'Tiền mặt'
+    try:
+        dao.thanh_toan_hoa_don(ma_hoa_don, phuong_thuc)
+    except ValueError as ex:
+        return {'status': 400, 'err_msg': str(ex)}
+    except Exception as ex:
+        return {'status': 500, 'err_msg': str(ex)}
+    return {'status': 200, 'phuongThuc': phuong_thuc}
 
 @app.route('/quy-dinh')
 @login_required
@@ -229,14 +239,20 @@ def doi_mat_khau_process():
     logout_user()
     flash('Đổi mật khẩu thành công! Vui lòng đăng nhập lại.', 'success')
     return redirect('/login')
-
+@app.route('/thong-bao')
+@login_required
+def thong_bao_view():
+    ds = dao.load_thong_bao(current_user.maND)
+    chua_doc = {t.maTB for t in ds if not t.trangThaiDoc}
+    dao.danh_dau_da_doc(current_user.maND)
+    return render_template('thong_bao.html', thong_baos=ds, chua_doc=chua_doc)
 
 @app.context_processor
 def common_responses():
     return {
-        'soChuaDoc': dao.count_unread_notifications(current_user.maND) if current_user.is_authenticated else 0
+        'soChuaDoc': dao.count_unread_notifications(current_user.maND) if current_user.is_authenticated else 0,
+        'thongBaoMoi': dao.load_thong_bao(current_user.maND, limit=5) if current_user.is_authenticated else []
     }
-
 
 @login.user_loader
 def load_user(user_id):

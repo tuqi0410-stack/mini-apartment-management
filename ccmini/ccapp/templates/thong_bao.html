@@ -1,0 +1,24 @@
+{% extends 'layout/base.html' %}
+{% block title %}Thông báo{% endblock %}
+{% block content %}
+<h1 class="tieu-de-trang">Thông báo</h1>
+
+<a href="javascript:history.back()" class="btn btn-secondary mb-3">← Quay lại</a>
+
+{% if thong_baos %}
+<div class="list-group">
+    {% for t in thong_baos %}
+    <div class="list-group-item {{ 'list-group-item-warning' if t.maTB in chua_doc }}">
+        <div class="d-flex justify-content-between">
+            <strong>{{ t.tieuDe }}</strong>
+            <small class="text-muted">{{ t.ngayTao.strftime('%d/%m/%Y %H:%M') if t.ngayTao }}</small>
+        </div>
+        <div>{{ t.noiDung }}</div>
+        <span class="badge bg-secondary">{{ t.loaiTB }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">Chưa có thông báo nào.</div>
+{% endif %}
+{% endblock %}
