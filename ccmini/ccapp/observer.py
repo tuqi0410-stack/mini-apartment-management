@@ -1,11 +1,11 @@
-"""Observer Pattern: ISubject phát sự kiện, IObserver nhận và tạo ThongBao."""
+
 from abc import ABC, abstractmethod
 
 
 class IObserver(ABC):
     @abstractmethod
     def update(self, su_kien):
-        """Nhận sự kiện từ Subject. su_kien: dict(tieuDe, noiDung, loaiTB)."""
+        pass
 
 
 class ISubject(ABC):

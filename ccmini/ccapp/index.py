@@ -182,6 +182,7 @@ def lap_hoa_don_process():
     except ValueError as e:
         flash(str(e), 'danger')
     return redirect('/hoa-don')
+
 @app.route('/api/hoa-don/<int:ma_hoa_don>/pay', methods=['post'])
 @login_required
 def pay_hoa_don(ma_hoa_don):

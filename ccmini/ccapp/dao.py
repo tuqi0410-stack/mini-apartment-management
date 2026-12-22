@@ -128,8 +128,15 @@ def add_nguoi_dung(ho_ten, username, password):
     db.session.add(nd)
     db.session.commit()
 
-#--------------------------------------------------
-#TrungTrangTongQuan
+
+
+
+
+
+
+
+
+
 def thong_ke_tinh_trang_phong():
     tong_phong = CanHo.query.count()
     dang_thue = CanHo.query.filter(CanHo.tinhTrang == 'Đang thuê').count()
@@ -224,9 +231,7 @@ def lay_hop_dong_sap_het_han(so_ngay=30, page=1, page_size=3):
 
 def dem_hop_dong_sap_het_han(so_ngay=30):
     return _loc_hop_dong_sap_het_han(so_ngay).count()
-#TrungTrangTongQuan
 
-#TrungTrangHopDong
 def load_hop_dong(trang_thai=None):
     query = HopDong.query
     if trang_thai:
@@ -269,7 +274,7 @@ def lap_hop_dong(ma_can, ho_ten, cccd, sdt, so_nguoi_o, ngay_bat_dau, thoi_han_t
     db.session.add(hd)
     db.session.commit()
 
-#khiemcodephu
+
 def thanh_ly_hop_dong(ma_hd):
     hd = HopDong.query.get(ma_hd)
     if not hd:
@@ -281,10 +286,14 @@ def thanh_ly_hop_dong(ma_hd):
     hd.canHo.tinhTrang = 'Trống'
     db.session.commit()
 
-#khiemcodephu
-#TrungTrangHopDong
 
-# ---------------- Thanh toán hóa đơn ----------------
+
+
+
+
+
+
+
 def _cau_hinh_vietqr():
     try:
         from ccapp import config_local as c
@@ -300,7 +309,6 @@ def so_tien_can_thu(hoa_don):
 
 
 def tao_url_qr(hoa_don):
-    """Ảnh QR từ API https://img.vietqr.io"""
     bank, so_tk, ten_tk = _cau_hinh_vietqr()
     noi_dung = f'HDN{hoa_don.maHoaDon:03d} {hoa_don.hopDong.maCan} {hoa_don.kyHoaDon}'
     return (f'https://img.vietqr.io/image/{bank}-{so_tk}-compact2.png'
@@ -313,7 +321,6 @@ def get_hoa_don(ma_hoa_don):
 
 
 def thanh_toan_hoa_don(ma_hoa_don, phuong_thuc):
-    """phuong_thuc: 'Tiền mặt' hoặc 'VietQR'. Phát sự kiện qua Observer -> ThongBao."""
     if phuong_thuc not in ('Tiền mặt', 'VietQR'):
         raise ValueError('Phương thức thanh toán không hợp lệ!')
     hd = HoaDon.query.get(ma_hoa_don)
@@ -336,7 +343,7 @@ def thanh_toan_hoa_don(ma_hoa_don, phuong_thuc):
     db.session.commit()
 
 
-# ---------------- Thông báo ----------------
+
 def load_thong_bao(ma_nd, limit=None):
     q = ThongBao.query.filter(ThongBao.maND == ma_nd).order_by(ThongBao.ngayTao.desc(), ThongBao.maTB.desc())
     return q.limit(limit).all() if limit else q.all()
