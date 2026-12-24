@@ -1,19 +1,29 @@
-<li class="nav-item dropdown">
-  <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-    🔔 {% if soChuaDoc > 0 %}<span class="badge bg-danger">{{ soChuaDoc }}</span>{% endif %}
-  </a>
-  <ul class="dropdown-menu dropdown-menu-end" style="min-width: 320px;">
-    {% for t in thongBaoMoi %}
-    <li>
-      <a class="dropdown-item text-wrap {{ 'fw-bold' if not t.trangThaiDoc }}" href="/thong-bao">
-        <div>{{ t.tieuDe }}</div>
-        <small class="text-muted">{{ t.noiDung }}</small>
-      </a>
-    </li>
-    {% else %}
-    <li><span class="dropdown-item-text text-muted">Chưa có thông báo</span></li>
-    {% endfor %}
-    <li><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item text-center" href="/thong-bao">Xem tất cả</a></li>
-  </ul>
+<li class="nav-item dropdown me-2">
+    <a class="nav-link position-relative px-2" href="#" id="btnChuong"
+       data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
+        <i class="bi {{ 'bi-bell-fill' if soChuaDoc > 0 else 'bi-bell' }} fs-5"></i>
+        {% if soChuaDoc > 0 %}
+            <span id="badgeChuong"
+                  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                  style="font-size:.65rem; margin-top:8px; margin-left:-6px;">
+                {{ soChuaDoc if soChuaDoc < 100 else '99+' }}
+            </span>
+        {% endif %}
+    </a>
+
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm p-0" style="width:340px;">
+        <li class="px-3 py-2 border-bottom fw-bold">Thông báo</li>
+        {% for tb in thongBaoMoi %}
+            <li>
+                <a class="dropdown-item py-2 text-wrap {{ 'bg-light' if not tb.trangThaiDoc }}" href="/thong-bao">
+                    <div class="fw-bold small">{{ tb.tieuDe }}</div>
+                    <div class="small text-muted text-truncate">{{ tb.noiDung }}</div>
+                    <div class="text-muted" style="font-size:.7rem;">{{ tb.ngayTao.strftime('%d/%m/%Y %H:%M') }}</div>
+                </a>
+            </li>
+        {% else %}
+            <li class="px-3 py-3 small text-muted text-center">Chưa có thông báo</li>
+        {% endfor %}
+        <li><a class="dropdown-item text-center small py-2 border-top" href="/thong-bao">Xem tất cả</a></li>
+    </ul>
 </li>

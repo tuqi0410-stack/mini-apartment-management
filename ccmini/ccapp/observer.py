@@ -12,15 +12,15 @@ class ISubject(ABC):
     def __init__(self):
         self._observers = []
 
-    def attach(self, observer):
+    def dangKyObserver(self, observer):
         if observer not in self._observers:
             self._observers.append(observer)
 
-    def detach(self, observer):
+    def huyObserver(self, observer):
         if observer in self._observers:
             self._observers.remove(observer)
 
-    def notify(self, su_kien):
+    def thongBaoSuKien(self, su_kien):
         for ob in self._observers:
             ob.update(su_kien)
 
@@ -42,8 +42,8 @@ class NguoiDungObserver(IObserver):
 
 class HoaDonSubject(ISubject):
 
-    def phat_su_kien_thanh_toan(self, hoa_don, phuong_thuc):
-        self.notify({
+    def phatSuKienThanhToan(self, hoa_don, phuong_thuc):
+        self.thongBaoSuKien({
             'tieuDe': 'Hóa đơn đã thanh toán',
             'noiDung': f'Hóa đơn HDN{hoa_don.maHoaDon:03d} (căn {hoa_don.hopDong.maCan}, '
                        f'kỳ {hoa_don.kyHoaDon}) đã được thanh toán bằng {phuong_thuc}.',

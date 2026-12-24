@@ -338,10 +338,9 @@ def thanh_toan_hoa_don(ma_hoa_don, phuong_thuc):
 
     subject = HoaDonSubject()
     for nd in NguoiDung.query.all():
-        subject.attach(NguoiDungObserver(nd.maND))
-    subject.phat_su_kien_thanh_toan(hd, phuong_thuc)
+        subject.dangKyObserver(NguoiDungObserver(nd.maND))
+    subject.phatSuKienThanhToan(hd, phuong_thuc)
     db.session.commit()
-
 
 
 def load_thong_bao(ma_nd, limit=None):
