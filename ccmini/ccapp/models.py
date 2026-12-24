@@ -91,23 +91,25 @@ class HoaDon(db.Model):
     maHoaDon = Column(Integer, primary_key=True, autoincrement=True)
     maHD = Column(Integer, ForeignKey(HopDong.maHD), nullable=False)
     kyHoaDon = Column(String(7), nullable=False)
-    chiSoDienCu = Column(Integer, nullable=False)
-    chiSoDienMoi = Column(Integer, nullable=False)
-    chiSoNuocCu = Column(Integer, nullable=False)
-    chiSoNuocMoi = Column(Integer, nullable=False)
-    tienPhong = Column(BigInteger, nullable=False)
-    tienDien = Column(BigInteger, nullable=False)
-    tienNuoc = Column(BigInteger, nullable=False)
-    phiDichVu = Column(BigInteger, nullable=False)
-    phiPhatSinh = Column(BigInteger, default=0)
-    tongTien = Column(BigInteger, nullable=False)
-    phiPhat = Column(BigInteger, default=0)
+    tongTien = Column(BigInteger, nullable=False, default=0)
     trangThaiThanhToan = Column(String(20), default='Chưa thanh toán')
     hinhAnhQR = Column(String(500))
     maGiaoDich = Column(String(50))
     ngayLap = Column(Date, nullable=False)
     ngayThanhToan = Column(DateTime)
     phuongThucThanhToan = Column(String(20))
+    chiTiets = relationship('ChiTietHoaDon', backref='hoaDon', cascade='all, delete-orphan', lazy=True)
+
+
+class ChiTietHoaDon(db.Model):
+    maCT = Column(Integer, primary_key=True, autoincrement=True)
+    maHoaDon = Column(Integer, ForeignKey(HoaDon.maHoaDon), nullable=False)
+    loaiPhi = Column(String(50), nullable=False)
+    chiSoCu = Column(Integer, default=0)
+    chiSoMoi = Column(Integer, default=0)
+    soLuong = Column(Integer, nullable=False, default=1)
+    donGia = Column(BigInteger, nullable=False)
+    thanhTien = Column(BigInteger, nullable=False)
 
 
 class ThongBao(db.Model):
@@ -137,8 +139,8 @@ if __name__ == '__main__':
         qd = QuyDinh(maQD=1, donGiaDien=3500, donGiaNuoc=25000, donGiaPhiDichVu=50000,
                      soNguoiToiDa=4, mucPhiPhatQuaHan=100000, giaThuePhong=4000000)
 
-        c1 = CanHo(maCan='A101', dienTich=25, loaiPhong='Studio', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images1.jpg')
-        c2 = CanHo(maCan='A102', dienTich=32, loaiPhong='1PN', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254609/images_11.jpg')
+        c1 = CanHo(maCan='A101', dienTich=25, loaiPhong='Studio', tinhTrang='Đang thuê', chiSoDienHienTai=200,chiSoNuocHienTai=14,hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images1.jpg')
+        c2 = CanHo(maCan='A102', dienTich=32, loaiPhong='1PN', tinhTrang='Đang thuê', chiSoDienHienTai=180,chiSoNuocHienTai=8,hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254609/images_11.jpg')
         c3 = CanHo(maCan='A103', dienTich=40, loaiPhong='2PN', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images.jpg')
         c4 = CanHo(maCan='A104', dienTich=28, loaiPhong='Studio', tinhTrang='Đang thuê', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_1.jpg')
         c5 = CanHo(maCan='A105', dienTich=35, loaiPhong='1PN',tinhTrang='Trống', hinhAnh='https://res.cloudinary.com/anujmw5x/image/upload/v1797254608/images_3.jpg')
@@ -172,17 +174,32 @@ if __name__ == '__main__':
         db.session.commit()
 
         d1 = HoaDon(maHD=1, kyHoaDon=(homNay - timedelta(days=30)).strftime('%Y-%m'),
-                    chiSoDienCu=100, chiSoDienMoi=200, chiSoNuocCu=10, chiSoNuocMoi=14,
-                    tienPhong=4000000, tienDien=350000, tienNuoc=100000, phiDichVu=150000,
                     tongTien=4600000, trangThaiThanhToan='Đã thanh toán',
                     ngayLap=homNay - timedelta(days=30), ngayThanhToan=datetime.now() - timedelta(days=28),
                     phuongThucThanhToan='Tiền mặt')
         d2 = HoaDon(maHD=2, kyHoaDon=(homNay - timedelta(days=20)).strftime('%Y-%m'),
-                    chiSoDienCu=100, chiSoDienMoi=180, chiSoNuocCu=5, chiSoNuocMoi=8,
-                    tienPhong=4000000, tienDien=280000, tienNuoc=75000, phiDichVu=100000,
-                    tongTien=4455000, phiPhat=100000, ngayLap=homNay - timedelta(days=20))
+                    tongTien=4555000, ngayLap=homNay - timedelta(days=20))
         tb = ThongBao(maND=1, tieuDe='Thanh toán thành công', noiDung='Căn hộ A101 đã thanh toán hóa đơn.',
                       loaiTB='Thanh toán', trangThaiDoc=True)
 
         db.session.add_all([d1, d2, tb])
+        db.session.flush()
+
+        ct_mau = [
+            ChiTietHoaDon(maHoaDon=d1.maHoaDon, loaiPhi='Tiền phòng', soLuong=1, donGia=4000000, thanhTien=4000000),
+            ChiTietHoaDon(maHoaDon=d1.maHoaDon, loaiPhi='Tiền điện', chiSoCu=100, chiSoMoi=200, soLuong=100,
+                          donGia=3500, thanhTien=350000),
+            ChiTietHoaDon(maHoaDon=d1.maHoaDon, loaiPhi='Tiền nước', chiSoCu=10, chiSoMoi=14, soLuong=4, donGia=25000,
+                          thanhTien=100000),
+            ChiTietHoaDon(maHoaDon=d1.maHoaDon, loaiPhi='Phí dịch vụ', soLuong=3, donGia=50000, thanhTien=150000),
+
+            ChiTietHoaDon(maHoaDon=d2.maHoaDon, loaiPhi='Tiền phòng', soLuong=1, donGia=4000000, thanhTien=4000000),
+            ChiTietHoaDon(maHoaDon=d2.maHoaDon, loaiPhi='Tiền điện', chiSoCu=100, chiSoMoi=180, soLuong=80, donGia=3500,
+                          thanhTien=280000),
+            ChiTietHoaDon(maHoaDon=d2.maHoaDon, loaiPhi='Tiền nước', chiSoCu=5, chiSoMoi=8, soLuong=3, donGia=25000,
+                          thanhTien=75000),
+            ChiTietHoaDon(maHoaDon=d2.maHoaDon, loaiPhi='Phí dịch vụ', soLuong=2, donGia=50000, thanhTien=100000),
+            ChiTietHoaDon(maHoaDon=d2.maHoaDon, loaiPhi='Phí phạt quá hạn', soLuong=1, donGia=100000, thanhTien=100000),
+        ]
+        db.session.add_all(ct_mau)
         db.session.commit()

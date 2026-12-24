@@ -4,15 +4,26 @@
 
 <form method="GET" class="mb-3">
     <div class="row g-2">
-        <div class="col-12 col-md-4">
-            <input type="month" name="ky" class="form-control"
-                   value="{{ request.args.get('ky') or '' }}">
+        <div class="col-6 col-md-2">
+            <select name="thang" class="form-select">
+                <option value="">Tất cả tháng</option>
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {{
+                'selected' if request.args.get('thang') == m|string }}>Tháng {{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <input type="number" name="nam" class="form-control" placeholder="Năm (VD: 2026)"
+                   min="2020" max="2100" value="{{ request.args.get('nam') or '' }}">
         </div>
         <div class="col-12 col-md-5">
             <select name="trang_thai" class="form-select">
                 <option value="">Tất cả trạng thái</option>
-                <option value="Chưa thanh toán" {{ 'selected' if request.args.get('trang_thai') == 'Chưa thanh toán' }}>Chưa thanh toán</option>
-                <option value="Đã thanh toán" {{ 'selected' if request.args.get('trang_thai') == 'Đã thanh toán' }}>Đã thanh toán</option>
+                <option value="Chưa thanh toán" {{
+                'selected' if request.args.get('trang_thai') == 'Chưa thanh toán' }}>Chưa thanh toán</option>
+                <option value="Đã thanh toán" {{
+                'selected' if request.args.get('trang_thai') == 'Đã thanh toán' }}>Đã thanh toán</option>
             </select>
         </div>
         <div class="col-12 col-md-3 d-grid">
@@ -25,47 +36,55 @@
 <div class="table-responsive">
     <table class="table table-hover table-striped align-middle">
         <thead>
-            <tr>
-                <th>#</th><th>Mã HĐ</th><th>Căn hộ</th><th>Kỳ</th>
-                <th>Tổng cần thu</th><th>Ngày lập</th><th>Trạng thái</th><th>Thao tác</th>
-            </tr>
+        <tr>
+            <th>#</th>
+            <th>Mã HĐ</th>
+            <th>Căn hộ</th>
+            <th>Kỳ</th>
+            <th>Tổng cần thu</th>
+            <th>Ngày lập</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+        </tr>
         </thead>
         <tbody>
-            {% for h in hoa_dons %}
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td>{{ "HDN" + "{:03d}".format(h.maHoaDon) }}</td>
-                <td>{{ h.hopDong.maCan }}</td>
-                <td>{{ h.kyHoaDon }}</td>
-                <td>{{ "{:,.0f}".format(h.tongTien + h.phiPhat).replace(',', '.') }}</td>
-                <td>{{ h.ngayLap.strftime('%d/%m/%Y') }}</td>
-                <td>
-                    {% if h.trangThaiThanhToan == 'Đã thanh toán' %}
-                        <span class="badge bg-success">Đã thanh toán</span>
-                    {% elif h.ngayLap < han_chot %}
-                        <span class="badge bg-danger">Quá hạn</span>
-                    {% else %}
-                        <span class="badge bg-warning text-dark">Chưa thanh toán</span>
-                    {% endif %}
-                </td>
-                                                <td>
-                    {% if h.trangThaiThanhToan != 'Đã thanh toán' %}
-                    <button type="button" class="btn btn-sm btn-success"
-                            data-bs-toggle="modal" data-bs-target="#chiTietHoaDon{{ h.maHoaDon }}">Thanh toán</button>
-                    {% else %}
-                    <button type="button" class="btn btn-sm btn-primary"
-                            data-bs-toggle="modal" data-bs-target="#chiTietHoaDon{{ h.maHoaDon }}">Chi tiết</button>
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
+        {% for h, ma_can, ho_ten in hoa_dons %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ "HDN" + "{:03d}".format(h.maHoaDon) }}</td>
+            <td>{{ ma_can }}</td>
+            <td>{{ h.kyHoaDon }}</td>
+            <td>{{ "{:,.0f}".format(h.tongTien).replace(',', '.') }}</td>
+            <td>{{ h.ngayLap.strftime('%d/%m/%Y') }}</td>
+            <td>
+                {% if h.trangThaiThanhToan == 'Đã thanh toán' %}
+                <span class="badge bg-success">Đã thanh toán</span>
+                {% elif h.ngayLap < han_chot %}
+                <span class="badge bg-danger">Quá hạn</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">Chưa thanh toán</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if h.trangThaiThanhToan != 'Đã thanh toán' %}
+                <button type="button" class="btn btn-sm btn-success"
+                        data-bs-toggle="modal" data-bs-target="#chiTietHoaDon{{ h.maHoaDon }}">Thanh toán
+                </button>
+                {% else %}
+                <button type="button" class="btn btn-sm btn-primary"
+                        data-bs-toggle="modal" data-bs-target="#chiTietHoaDon{{ h.maHoaDon }}">Chi tiết
+                </button>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
         </tbody>
-       </table>
+    </table>
 </div>
 
-{% for h in hoa_dons %}
+{% for h, ma_can, ho_ten in hoa_dons %}
 {% set da_tt = h.trangThaiThanhToan == 'Đã thanh toán' %}
-{% set tong = so_tien_can_thu(h) %}
+{% set tong = h.tongTien %}
 <div class="modal fade" id="chiTietHoaDon{{ h.maHoaDon }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered {{ 'modal-lg' if not da_tt }}">
         <div class="modal-content">
@@ -76,30 +95,38 @@
             <div class="modal-body">
                 <div class="row">
                     <div class="{{ 'col-12' if da_tt else 'col-md-7' }}">
-                        <p class="mb-2"><strong>Căn hộ:</strong> {{ h.hopDong.maCan }} - {{ h.hopDong.khachThue.hoTen }}</p>
+                        <p class="mb-2"><strong>Căn hộ:</strong> {{ ma_can }} - {{ ho_ten }}</p>
                         <p class="mb-2"><strong>Kỳ hóa đơn:</strong> {{ h.kyHoaDon }}</p>
                         <p class="mb-2"><strong>Ngày lập:</strong> {{ h.ngayLap.strftime('%d/%m/%Y') }}</p>
-                        <p class="mb-2"><strong>Điện:</strong> {{ h.chiSoDienCu }} → {{ h.chiSoDienMoi }}
-                            = {{ "{:,.0f}".format(h.tienDien).replace(',', '.') }} VNĐ</p>
-                        <p class="mb-2"><strong>Nước:</strong> {{ h.chiSoNuocCu }} → {{ h.chiSoNuocMoi }}
-                            = {{ "{:,.0f}".format(h.tienNuoc).replace(',', '.') }} VNĐ</p>
-                        <p class="mb-2"><strong>Tiền phòng:</strong> {{ "{:,.0f}".format(h.tienPhong).replace(',', '.') }} VNĐ</p>
-                        <p class="mb-2"><strong>Phí dịch vụ:</strong> {{ "{:,.0f}".format(h.phiDichVu).replace(',', '.') }} VNĐ</p>
-                        <p class="mb-2"><strong>Phí phát sinh:</strong> {{ "{:,.0f}".format(h.phiPhatSinh or 0).replace(',', '.') }} VNĐ</p>
-                        <p class="mb-2"><strong>Phí phạt quá hạn:</strong> {{ "{:,.0f}".format(h.phiPhat or 0).replace(',', '.') }} VNĐ</p>
+                        <hr class="my-2">
+                        {% for ct in h.chiTiets %}
+                        <p class="mb-2">
+                            <strong>{{ ct.loaiPhi }}:</strong>
+                            {% if ct.chiSoMoi > 0 %}
+                            ({{ ct.chiSoCu }} → {{ ct.chiSoMoi }}, SL: {{ ct.soLuong }})
+                            {% elif ct.soLuong > 1 %}
+                            ({{ ct.soLuong }} × {{ "{:,.0f}".format(ct.donGia).replace(',', '.') }})
+                            {% endif %}
+                            = {{ "{:,.0f}".format(ct.thanhTien).replace(',', '.') }} VNĐ
+                        </p>
+                        {% endfor %}
                         <p class="mb-2 fs-5"><strong>Tổng cần thu:</strong>
                             <span class="text-danger">{{ "{:,.0f}".format(tong).replace(',', '.') }} VNĐ</span></p>
                         {% if da_tt %}
                         <hr>
-                        <p class="mb-2"><strong>Trạng thái:</strong> <span class="badge bg-success">Đã thanh toán</span></p>
+                        <p class="mb-2"><strong>Trạng thái:</strong> <span class="badge bg-success">Đã thanh toán</span>
+                        </p>
                         <p class="mb-2"><strong>Phương thức:</strong> {{ h.phuongThucThanhToan }}</p>
-                        <p class="mb-2"><strong>Ngày thanh toán:</strong> {{ h.ngayThanhToan.strftime('%d/%m/%Y %H:%M') if h.ngayThanhToan }}</p>
-                        {% if h.maGiaoDich %}<p class="mb-0"><strong>Mã giao dịch:</strong> {{ h.maGiaoDich }}</p>{% endif %}
+                        <p class="mb-2"><strong>Ngày thanh toán:</strong> {{ h.ngayThanhToan.strftime('%d/%m/%Y %H:%M')
+                            if h.ngayThanhToan }}</p>
+                        {% if h.maGiaoDich %}<p class="mb-0"><strong>Mã giao dịch:</strong> {{ h.maGiaoDich }}</p>{%
+                        endif %}
                         {% endif %}
                     </div>
                     {% if not da_tt %}
                     <div class="col-md-5 text-center">
-                        <img src="{{ tao_url_qr(h) }}" alt="QR thanh toán" class="img-fluid border rounded" style="max-height:320px">
+                        <img src="{{ tao_url_qr(h) }}" alt="QR thanh toán" class="img-fluid border rounded"
+                             style="max-height:320px">
                         <div class="small text-muted mt-1">Quét mã VietQR để chuyển khoản</div>
                     </div>
                     {% endif %}
@@ -108,8 +135,12 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
                 {% if not da_tt %}
-                <button type="button" class="btn btn-warning" onclick="payHoaDon({{ h.maHoaDon }}, 'tien_mat')">Thanh toán tiền mặt</button>
-                <button type="button" class="btn btn-success" onclick="payHoaDon({{ h.maHoaDon }}, 'qr')">Thanh toán QR</button>
+                <button type="button" class="btn btn-warning" onclick="payHoaDon({{ h.maHoaDon }}, 'tien_mat')">Thanh
+                    toán tiền mặt
+                </button>
+                <button type="button" class="btn btn-success" onclick="payHoaDon({{ h.maHoaDon }}, 'qr')">Thanh toán
+                    QR
+                </button>
                 {% endif %}
             </div>
         </div>
@@ -129,14 +160,24 @@
             <select name="maHD" class="form-select" required>
                 <option value="">-- Chọn hợp đồng --</option>
                 {% for h in hop_dongs %}
-                <option value="{{ h.maHD }}">{{ h.maCan }} - {{ h.khachThue.hoTen }}
-                    (điện cũ {{ h.canHo.chiSoDienHienTai }}, nước cũ {{ h.canHo.chiSoNuocHienTai }})</option>
+                <option value="{{ h.maHD }}">{{ h.maCan }} - {{ h.hoTen }}
+                    (điện cũ {{ h.chiSoDienHienTai }}, nước cũ {{ h.chiSoNuocHienTai }})
+                </option>
                 {% endfor %}
             </select>
         </div>
-        <div class="col-12 col-md-6">
-            <label class="form-label">Kỳ hóa đơn</label>
-            <input type="month" name="ky" class="form-control" required>
+        <div class="col-6 col-md-3">
+            <label class="form-label">Tháng</label>
+            <select name="thang" class="form-select" required>
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {{ 'selected' if m == hom_nay.month }}>Tháng {{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label">Năm</label>
+            <input type="number" name="nam" class="form-control" min="2020" max="2100"
+                   value="{{ hom_nay.year }}" required>
         </div>
         <div class="col-12 col-md-4">
             <label class="form-label">Chỉ số điện mới</label>

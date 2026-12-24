@@ -34,7 +34,7 @@ def login_process():
     user = dao.authenticate(username, password)
     if user:
         login_user(user=user)
-        return redirect('/tong-quan')
+        return redirect('/')
 
     flash('Thông tin đăng nhập không hợp lệ! Vui lòng kiểm tra lại', 'danger')
     return redirect('/login')
@@ -162,24 +162,32 @@ def thanh_ly_hop_dong_process(ma_hd):
 @login_required
 def hoa_don_view():
     dao.ap_dung_phi_phat_qua_han()
-    hoa_dons = dao.load_hoa_don(ky=request.args.get('ky'),
+    thang = request.args.get('thang')
+    nam = request.args.get('nam')
+    ky = f"{int(nam):04d}-{int(thang):02d}" if thang and nam else None
+    hoa_dons = dao.load_hoa_don(ky=ky,
                                 trang_thai=request.args.get('trang_thai'))
     han_chot = date.today() - timedelta(days=15)
     return render_template('hoa_don.html', hoa_dons=hoa_dons, han_chot=han_chot,
                            hop_dongs=dao.load_hop_dong_con_hieu_luc(),
                            tao_url_qr=dao.tao_url_qr,
-                           so_tien_can_thu=dao.so_tien_can_thu)
+                           so_tien_can_thu=dao.so_tien_can_thu,
+                           hom_nay=date.today())
+
 @app.route('/hoa-don/lap', methods=['POST'])
 @login_required
 def lap_hoa_don_process():
     try:
+        thang = int(request.form.get('thang'))
+        nam = int(request.form.get('nam'))
+        ky = f"{nam:04d}-{thang:02d}"
         dao.lap_hoa_don(ma_hd=int(request.form.get('maHD')),
-                        ky=request.form.get('ky'),
+                        ky=ky,
                         dien_moi=int(request.form.get('dienMoi')),
                         nuoc_moi=int(request.form.get('nuocMoi')),
                         phi_phat_sinh=int(request.form.get('phiPhatSinh') or 0))
         flash('Lập hóa đơn thành công!', 'success')
-    except ValueError as e:
+    except (ValueError, TypeError) as e:
         flash(str(e), 'danger')
     return redirect('/hoa-don')
 
@@ -215,7 +223,7 @@ def luu_quy_dinh_process():
                               phi_phat=int(request.form.get('mucPhiPhatQuaHan')),
                               gia_thue=int(request.form.get('giaThuePhong')))
         flash('Cập nhật quy định thành công!', 'success')
-    except ValueError as e:
+    except (ValueError, TypeError) as e:
         flash(str(e), 'danger')
     return redirect('/quy-dinh')
 

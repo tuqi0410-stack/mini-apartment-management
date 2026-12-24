@@ -1,4 +1,4 @@
-from ccapp.models import NguoiDung, VaiTroEnum, ThongBao, HopDong, CanHo, HoaDon, QuyDinh, KhachThue
+from ccapp.models import NguoiDung, VaiTroEnum, ThongBao, HopDong, CanHo, HoaDon, ChiTietHoaDon, QuyDinh, KhachThue
 import hashlib
 from datetime import date, timedelta, datetime
 from ccapp import db, app
@@ -23,7 +23,9 @@ def count_unread_notifications(ma_nd):
 
 
 def load_hoa_don(ky=None, trang_thai=None):
-    query = HoaDon.query
+    query = (db.session.query(HoaDon, HopDong.maCan, KhachThue.hoTen)
+             .join(HopDong, HoaDon.maHD == HopDong.maHD)
+             .join(KhachThue, HopDong.maKhach == KhachThue.maKhach))
     if ky:
         query = query.filter(HoaDon.kyHoaDon == ky)
     if trang_thai:
@@ -32,17 +34,30 @@ def load_hoa_don(ky=None, trang_thai=None):
 
 
 def load_hop_dong_con_hieu_luc():
-    return HopDong.query.filter(HopDong.trangThai == 'Còn hiệu lực').all()
+    return (db.session.query(HopDong.maHD, HopDong.maCan, KhachThue.hoTen,
+                             CanHo.chiSoDienHienTai, CanHo.chiSoNuocHienTai)
+            .join(KhachThue, HopDong.maKhach == KhachThue.maKhach)
+            .join(CanHo, HopDong.maCan == CanHo.maCan)
+            .filter(HopDong.trangThai == 'Còn hiệu lực').all())
+
 
 def ap_dung_phi_phat_qua_han():
     han_chot = date.today() - timedelta(days=15)
     qd = QuyDinh.get_instance()
+    da_co_phat = (db.session.query(ChiTietHoaDon.maHoaDon)
+                  .filter(ChiTietHoaDon.loaiPhi == 'Phí phạt quá hạn'))
     qua_han = HoaDon.query.filter(HoaDon.trangThaiThanhToan == 'Chưa thanh toán',
                                   HoaDon.ngayLap < han_chot,
-                                  HoaDon.phiPhat == 0).all()
-    for h in qua_han:
-        h.phiPhat = qd.mucPhiPhatQuaHan
-    db.session.commit()
+                                  ~HoaDon.maHoaDon.in_(da_co_phat)).all()
+    if qua_han:
+        for h in qua_han:
+            ct_phat = ChiTietHoaDon(maHoaDon=h.maHoaDon, loaiPhi='Phí phạt quá hạn',
+                                    soLuong=1, donGia=qd.mucPhiPhatQuaHan,
+                                    thanhTien=qd.mucPhiPhatQuaHan)
+            h.tongTien += qd.mucPhiPhatQuaHan
+            db.session.add(ct_phat)
+        db.session.commit()
+
 
 def lap_hoa_don(ma_hd, ky, dien_moi, nuoc_moi, phi_phat_sinh):
     hd = HopDong.query.get(ma_hd)
@@ -54,22 +69,38 @@ def lap_hoa_don(ma_hd, ky, dien_moi, nuoc_moi, phi_phat_sinh):
     if dien_moi < can.chiSoDienHienTai or nuoc_moi < can.chiSoNuocHienTai:
         raise ValueError('Chỉ số mới không được nhỏ hơn chỉ số cũ!')
 
-    tien_dien = (dien_moi - can.chiSoDienHienTai) * qd.donGiaDien
-    tien_nuoc = (nuoc_moi - can.chiSoNuocHienTai) * qd.donGiaNuoc
+    so_dien = dien_moi - can.chiSoDienHienTai
+    so_nuoc = nuoc_moi - can.chiSoNuocHienTai
+    tien_dien = so_dien * qd.donGiaDien
+    tien_nuoc = so_nuoc * qd.donGiaNuoc
     phi_dich_vu = qd.donGiaPhiDichVu * hd.soNguoiO
+    tong = hd.giaThue + tien_dien + tien_nuoc + phi_dich_vu + phi_phat_sinh
 
-    hoa_don = HoaDon(maHD=ma_hd, kyHoaDon=ky,
-                     chiSoDienCu=can.chiSoDienHienTai, chiSoDienMoi=dien_moi,
-                     chiSoNuocCu=can.chiSoNuocHienTai, chiSoNuocMoi=nuoc_moi,
-                     tienPhong=hd.giaThue, tienDien=tien_dien, tienNuoc=tien_nuoc,
-                     phiDichVu=phi_dich_vu, phiPhatSinh=phi_phat_sinh,
-                     tongTien=hd.giaThue + tien_dien + tien_nuoc + phi_dich_vu + phi_phat_sinh,
-                     ngayLap=date.today())
+    hoa_don = HoaDon(maHD=ma_hd, kyHoaDon=ky, tongTien=tong, ngayLap=date.today())
+    db.session.add(hoa_don)
+    db.session.flush()
+
+    chi_tiets = [
+        ChiTietHoaDon(maHoaDon=hoa_don.maHoaDon, loaiPhi='Tiền phòng',
+                      soLuong=1, donGia=hd.giaThue, thanhTien=hd.giaThue),
+        ChiTietHoaDon(maHoaDon=hoa_don.maHoaDon, loaiPhi='Tiền điện',
+                      chiSoCu=can.chiSoDienHienTai, chiSoMoi=dien_moi,
+                      soLuong=so_dien, donGia=qd.donGiaDien, thanhTien=tien_dien),
+        ChiTietHoaDon(maHoaDon=hoa_don.maHoaDon, loaiPhi='Tiền nước',
+                      chiSoCu=can.chiSoNuocHienTai, chiSoMoi=nuoc_moi,
+                      soLuong=so_nuoc, donGia=qd.donGiaNuoc, thanhTien=tien_nuoc),
+        ChiTietHoaDon(maHoaDon=hoa_don.maHoaDon, loaiPhi='Phí dịch vụ',
+                      soLuong=hd.soNguoiO, donGia=qd.donGiaPhiDichVu, thanhTien=phi_dich_vu),
+    ]
+    if phi_phat_sinh > 0:
+        chi_tiets.append(ChiTietHoaDon(maHoaDon=hoa_don.maHoaDon, loaiPhi='Phí phát sinh',
+                                       soLuong=1, donGia=phi_phat_sinh, thanhTien=phi_phat_sinh))
 
     can.chiSoDienHienTai = dien_moi
     can.chiSoNuocHienTai = nuoc_moi
-    db.session.add(hoa_don)
+    db.session.add_all(chi_tiets)
     db.session.commit()
+
 
 def load_quy_dinh():
     return QuyDinh.get_instance()
@@ -185,7 +216,7 @@ def thong_ke_doanh_thu(tu_thang=None, den_thang=None):
 
     ds_ky = _danh_sach_thang(tu_thang, den_thang)
 
-    rows = (db.session.query(HoaDon.kyHoaDon, func.sum(HoaDon.tongTien + HoaDon.phiPhat))
+    rows = (db.session.query(HoaDon.kyHoaDon, func.sum(HoaDon.tongTien))
             .filter(HoaDon.trangThaiThanhToan == 'Đã thanh toán',
                     HoaDon.kyHoaDon >= tu_thang,
                     HoaDon.kyHoaDon <= den_thang)
@@ -206,7 +237,7 @@ def thong_ke_doanh_thu(tu_thang=None, den_thang=None):
 
 def doanh_thu_thang_hien_tai():
     ky_hien_tai = date.today().strftime('%Y-%m')
-    tong = (db.session.query(func.sum(HoaDon.tongTien + HoaDon.phiPhat))
+    tong = (db.session.query(func.sum(HoaDon.tongTien))
             .filter(HoaDon.trangThaiThanhToan == 'Đã thanh toán',
                     HoaDon.kyHoaDon == ky_hien_tai)
             .scalar())
@@ -305,7 +336,7 @@ def _cau_hinh_vietqr():
 
 
 def so_tien_can_thu(hoa_don):
-    return hoa_don.tongTien + (hoa_don.phiPhat or 0)
+    return hoa_don.tongTien
 
 
 def tao_url_qr(hoa_don):
