@@ -266,6 +266,12 @@ def thong_bao_view():
     dao.danh_dau_da_doc(current_user.maND)
     return render_template('thong_bao.html', thong_baos=ds, chua_doc=chua_doc)
 
+@app.route('/api/thong-bao/da-doc', methods=['POST'])
+@login_required
+def api_danh_dau_da_doc():
+    dao.danh_dau_da_doc(current_user.maND)
+    return {'status': 200, 'soChuaDoc': 0}
+
 @app.context_processor
 def common_responses():
     return {

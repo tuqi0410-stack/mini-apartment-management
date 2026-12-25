@@ -68,6 +68,8 @@ def lap_hoa_don(ma_hd, ky, dien_moi, nuoc_moi, phi_phat_sinh):
         raise ValueError('Hợp đồng này đã có hóa đơn của kỳ ' + ky + '!')
     if dien_moi < can.chiSoDienHienTai or nuoc_moi < can.chiSoNuocHienTai:
         raise ValueError('Chỉ số mới không được nhỏ hơn chỉ số cũ!')
+    if phi_phat_sinh < 0:
+        raise ValueError('Phí phát sinh không được âm!')
 
     so_dien = dien_moi - can.chiSoDienHienTai
     so_nuoc = nuoc_moi - can.chiSoNuocHienTai

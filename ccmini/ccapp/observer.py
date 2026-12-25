@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 
 class IObserver(ABC):
     @abstractmethod
-    def update(self, su_kien):
+    def capNhat(self, su_kien):
         pass
 
 
@@ -22,16 +22,14 @@ class ISubject(ABC):
 
     def thongBaoSuKien(self, su_kien):
         for ob in self._observers:
-            ob.update(su_kien)
+            ob.capNhat(su_kien)
 
 
 class NguoiDungObserver(IObserver):
-
-
     def __init__(self, ma_nd):
         self.ma_nd = ma_nd
 
-    def update(self, su_kien):
+    def capNhat(self, su_kien):
         from ccapp import db
         from ccapp.models import ThongBao
         db.session.add(ThongBao(maND=self.ma_nd,

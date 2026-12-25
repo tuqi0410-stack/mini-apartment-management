@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="tieu-de-trang">Thông báo</h1>
 
-<a href="javascript:history.back()" class="btn btn-secondary mb-3">← Quay lại</a>
+<a href="{{ request.referrer or '/' }}" class="btn btn-secondary">← Quay lại</a>
 
 {% if thong_baos %}
 <div class="list-group">

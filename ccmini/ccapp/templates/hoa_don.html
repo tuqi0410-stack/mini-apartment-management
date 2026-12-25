@@ -135,11 +135,13 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
                 {% if not da_tt %}
-                <button type="button" class="btn btn-warning" onclick="payHoaDon({{ h.maHoaDon }}, 'tien_mat')">Thanh
-                    toán tiền mặt
+                <button type="button" class="btn btn-warning"
+                        onclick="payHoaDon({{ h.maHoaDon }}, 'tien_mat', '{{ ma_can }}')">
+                    Thanh toán tiền mặt
                 </button>
-                <button type="button" class="btn btn-success" onclick="payHoaDon({{ h.maHoaDon }}, 'qr')">Thanh toán
-                    QR
+                <button type="button" class="btn btn-success"
+                        onclick="payHoaDon({{ h.maHoaDon }}, 'qr', '{{ ma_can }}')">
+                    Thanh toán QR
                 </button>
                 {% endif %}
             </div>
@@ -147,6 +149,25 @@
     </div>
 </div>
 {% endfor %}
+
+<div class="modal fade" id="modalXacNhanThanhToan" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-success fw-bold">Xác nhận thanh toán</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" id="noiDungXacNhanTT"></p>
+                <div id="loiThanhToan" class="alert alert-danger mt-2 mb-0 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-success" onclick="xacNhanPayHoaDon()">Xác nhận thanh toán</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% else %}
 <div class="alert alert-warning">Không tìm thấy hóa đơn nào!</div>
