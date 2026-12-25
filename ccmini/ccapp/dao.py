@@ -168,38 +168,44 @@ def add_nguoi_dung(ho_ten, username, password):
 
 
 
-def thong_ke_tinh_trang_phong():
-    tong_phong = CanHo.query.count()
-    dang_thue = CanHo.query.filter(CanHo.tinhTrang == 'Đang thuê').count()
-    trong = CanHo.query.filter(CanHo.tinhTrang == 'Trống').count()
+#hello Khiêm
 
-    ti_le_thue = round(dang_thue * 100 / tong_phong, 1) if tong_phong > 0 else 0
-    ti_le_trong = round(trong * 100 / tong_phong, 1) if tong_phong > 0 else 0
+def thong_ke_tinh_trang_phong():
+    rows = (db.session.query(CanHo.tinhTrang, func.count(CanHo.maCan))
+            .group_by(CanHo.tinhTrang).all())
+    tk = {tinh_trang: so_luong for tinh_trang, so_luong in rows}
+    dang_thue = tk.get('Đang thuê', 0)
+    trong = tk.get('Trống', 0)
+    tong_phong = sum(tk.values())
 
     return {
         'tong_phong': tong_phong,
         'dang_thue': dang_thue,
         'trong': trong,
-        'ti_le_thue': ti_le_thue,
-        'ti_le_trong': ti_le_trong
+        'ti_le_thue': round(dang_thue * 100 / tong_phong, 1) if tong_phong > 0 else 0,
+        'ti_le_trong': round(trong * 100 / tong_phong, 1) if tong_phong > 0 else 0
     }
 
-def _cong_thang(ky, offset):
+
+def cong_thang(ky, offset):
     nam, thang = map(int, ky.split('-'))
     tong_thang = nam * 12 + (thang - 1) + offset
     return f"{tong_thang // 12:04d}-{tong_thang % 12 + 1:02d}"
 
-def _danh_sach_thang(tu_thang, den_thang):
+
+def danh_sach_thang(tu_thang, den_thang):
     y1, m1 = map(int, tu_thang.split('-'))
     y2, m2 = map(int, den_thang.split('-'))
     start = y1 * 12 + (m1 - 1)
     end = y2 * 12 + (m2 - 1)
     return [f"{t // 12:04d}-{t % 12 + 1:02d}" for t in range(start, end + 1)]
 
+
 def lay_khoang_mac_dinh_6_thang():
     den_thang = date.today().strftime('%Y-%m')
-    tu_thang = _cong_thang(den_thang, -5)
+    tu_thang = cong_thang(den_thang, -5)
     return tu_thang, den_thang
+
 
 def thong_ke_doanh_thu(tu_thang=None, den_thang=None):
     mac_dinh_tu, mac_dinh_den = lay_khoang_mac_dinh_6_thang()
@@ -209,14 +215,15 @@ def thong_ke_doanh_thu(tu_thang=None, den_thang=None):
     elif tu_thang and not den_thang:
         den_thang = mac_dinh_den if tu_thang <= mac_dinh_den else tu_thang
     elif den_thang and not tu_thang:
-        tu_thang = _cong_thang(den_thang, -5)
+        tu_thang = cong_thang(den_thang, -5)
 
     if tu_thang > den_thang:
         raise ValueError('Khoảng thời gian không hợp lệ!')
 
-    ds_ky = _danh_sach_thang(tu_thang, den_thang)
+    ds_ky = danh_sach_thang(tu_thang, den_thang)
 
-    rows = (db.session.query(HoaDon.kyHoaDon, func.sum(HoaDon.tongTien))
+    rows = (db.session.query(HoaDon.kyHoaDon, func.sum(ChiTietHoaDon.thanhTien))
+            .join(ChiTietHoaDon, ChiTietHoaDon.maHoaDon == HoaDon.maHoaDon)
             .filter(HoaDon.trangThaiThanhToan == 'Đã thanh toán',
                     HoaDon.kyHoaDon >= tu_thang,
                     HoaDon.kyHoaDon <= den_thang)
@@ -227,26 +234,37 @@ def thong_ke_doanh_thu(tu_thang=None, den_thang=None):
     labels = [f"Tháng {int(ky.split('-')[1])}/{ky.split('-')[0]}" for ky in ds_ky]
     values = [du_lieu_map.get(ky, 0) for ky in ds_ky]
 
+    tu_nam_so, tu_thang_so = map(int, tu_thang.split('-'))
+    den_nam_so, den_thang_so = map(int, den_thang.split('-'))
+
     return {
-        'tu_thang': tu_thang,
-        'den_thang': den_thang,
+        'tu_thang': tu_thang_so,
+        'tu_nam': tu_nam_so,
+        'den_thang': den_thang_so,
+        'den_nam': den_nam_so,
+        'tu_hien_thi': f"Tháng {tu_thang_so}/{tu_nam_so}",
+        'den_hien_thi': f"Tháng {den_thang_so}/{den_nam_so}",
         'labels': labels,
         'values': values,
         'co_du_lieu': any(v > 0 for v in values)
     }
 
+
 def doanh_thu_thang_hien_tai():
     ky_hien_tai = date.today().strftime('%Y-%m')
-    tong = (db.session.query(func.sum(HoaDon.tongTien))
+    tong = (db.session.query(func.sum(ChiTietHoaDon.thanhTien))
+            .join(HoaDon, ChiTietHoaDon.maHoaDon == HoaDon.maHoaDon)
             .filter(HoaDon.trangThaiThanhToan == 'Đã thanh toán',
                     HoaDon.kyHoaDon == ky_hien_tai)
             .scalar())
     return int(tong or 0)
 
-def _loc_hop_dong_sap_het_han(so_ngay=30):
+
+def loc_hop_dong_sap_het_han(so_ngay=30):
     hom_nay = date.today()
     han = hom_nay + timedelta(days=so_ngay)
-    return (HopDong.query
+    return (db.session.query(HopDong, KhachThue.hoTen)
+            .join(KhachThue, HopDong.maKhach == KhachThue.maKhach)
             .filter(HopDong.trangThai == 'Còn hiệu lực',
                     HopDong.ngayKetThuc >= hom_nay,
                     HopDong.ngayKetThuc <= han))
@@ -254,17 +272,20 @@ def _loc_hop_dong_sap_het_han(so_ngay=30):
 
 def lay_hop_dong_sap_het_han(so_ngay=30, page=1, page_size=3):
     start = (page - 1) * page_size
-    return (_loc_hop_dong_sap_het_han(so_ngay)
+    return (loc_hop_dong_sap_het_han(so_ngay)
             .order_by(HopDong.ngayKetThuc.asc())
             .slice(start, start + page_size)
             .all())
 
 
 def dem_hop_dong_sap_het_han(so_ngay=30):
-    return _loc_hop_dong_sap_het_han(so_ngay).count()
+    return loc_hop_dong_sap_het_han(so_ngay).count()
+
 
 def load_hop_dong(trang_thai=None):
-    query = HopDong.query
+    query = (db.session.query(HopDong, KhachThue, CanHo)
+             .join(KhachThue, HopDong.maKhach == KhachThue.maKhach)
+             .join(CanHo, HopDong.maCan == CanHo.maCan))
     if trang_thai:
         query = query.filter(HopDong.trangThai == trang_thai)
     return query.order_by(HopDong.maHD.desc()).all()

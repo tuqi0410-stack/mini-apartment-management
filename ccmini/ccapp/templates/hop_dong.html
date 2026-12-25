@@ -9,10 +9,8 @@
         <div class="col-12 col-md-9">
             <select name="trang_thai" class="form-select">
                 <option value="">Tất cả trạng thái</option>
-                <option value="Còn hiệu lực" {{
-                'selected' if request.args.get('trang_thai') == 'Còn hiệu lực' }}>Còn hiệu lực</option>
-                <option value="Đã thanh lý" {{
-                'selected' if request.args.get('trang_thai') == 'Đã thanh lý' }}>Đã thanh lý</option>
+                <option value="Còn hiệu lực" {{ 'selected' if request.args.get('trang_thai') == 'Còn hiệu lực' }}>Còn hiệu lực</option>
+                <option value="Đã thanh lý" {{ 'selected' if request.args.get('trang_thai') == 'Đã thanh lý' }}>Đã thanh lý</option>
             </select>
         </div>
         <div class="col-12 col-md-3 d-grid">
@@ -37,11 +35,11 @@
         </tr>
         </thead>
         <tbody>
-        {% for hd in hop_dongs %}
+        {% for hd, khach, can in hop_dongs %}
         <tr>
             <td>{{ "HD" + "{:03d}".format(hd.maHD) }}</td>
             <td>{{ hd.maCan }}</td>
-            <td>{{ hd.khachThue.hoTen }}</td>
+            <td>{{ khach.hoTen }}</td>
             <td>{{ hd.soNguoiO }}</td>
             <td>{{ hd.ngayBatDau.strftime('%d/%m/%Y') }}</td>
             <td>{{ hd.ngayKetThuc.strftime('%d/%m/%Y') }}</td>
@@ -72,7 +70,7 @@
     </table>
 </div>
 
-{% for hd in hop_dongs %}
+{% for hd, khach, can in hop_dongs %}
 <div class="modal fade" id="chiTietHD{{ hd.maHD }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -81,10 +79,10 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body">
-                <p class="mb-2"><strong>Căn hộ:</strong> {{ hd.maCan }} ({{ hd.canHo.loaiPhong }} - {{ hd.canHo.dienTich }} m²)</p>
-                <p class="mb-2"><strong>Khách thuê đại diện:</strong> {{ hd.khachThue.hoTen }}</p>
-                <p class="mb-2"><strong>CCCD:</strong> {{ hd.khachThue.cccd }}</p>
-                <p class="mb-2"><strong>Số điện thoại:</strong> {{ hd.khachThue.sdt }}</p>
+                <p class="mb-2"><strong>Căn hộ:</strong> {{ hd.maCan }} ({{ can.loaiPhong }} - {{ can.dienTich }} m²)</p>
+                <p class="mb-2"><strong>Khách thuê đại diện:</strong> {{ khach.hoTen }}</p>
+                <p class="mb-2"><strong>CCCD:</strong> {{ khach.cccd }}</p>
+                <p class="mb-2"><strong>Số điện thoại:</strong> {{ khach.sdt }}</p>
                 <p class="mb-2"><strong>Số người ở:</strong> {{ hd.soNguoiO }} người</p>
                 <p class="mb-2"><strong>Ngày bắt đầu:</strong> {{ hd.ngayBatDau.strftime('%d/%m/%Y') }}</p>
                 <p class="mb-2"><strong>Thời hạn:</strong> {{ hd.thoiHanThang }} tháng</p>

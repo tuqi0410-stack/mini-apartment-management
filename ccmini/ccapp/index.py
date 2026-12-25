@@ -81,16 +81,26 @@ def tong_quan_view():
     if khong_co_quyen_chu():
         return redirect('/')
 
-    tu_thang = request.args.get('tu_thang') or None
-    den_thang = request.args.get('den_thang') or None
-    dang_loc = bool(tu_thang or den_thang)
+    tu_thang = request.args.get('tu_thang')
+    tu_nam = request.args.get('tu_nam')
+    den_thang = request.args.get('den_thang')
+    den_nam = request.args.get('den_nam')
+    dang_loc = any([tu_thang, tu_nam, den_thang, den_nam])
     page = max(1, int(request.args.get('page', 1)))
     so_hd_moi_trang = 3
 
     try:
-        tk_doanh_thu = dao.thong_ke_doanh_thu(tu_thang=tu_thang, den_thang=den_thang)
+        if dang_loc and not (tu_thang and tu_nam and den_thang and den_nam):
+            raise ValueError('Vui lòng chọn đầy đủ tháng và năm!')
+
+        tu_ky = f"{int(tu_nam):04d}-{int(tu_thang):02d}" if dang_loc else None
+        den_ky = f"{int(den_nam):04d}-{int(den_thang):02d}" if dang_loc else None
+        tk_doanh_thu = dao.thong_ke_doanh_thu(tu_thang=tu_ky, den_thang=den_ky)
     except ValueError as e:
-        flash(str(e), 'danger')
+        msg = str(e)
+        if 'invalid literal' in msg:
+            msg = 'Tháng hoặc năm không hợp lệ!'
+        flash(msg, 'danger')
         tk_doanh_thu = dao.thong_ke_doanh_thu()
         dang_loc = False
 
@@ -144,7 +154,7 @@ def lap_hop_dong_process():
                          thoi_han_thang=int(request.form.get('thoiHanThang')),
                          tien_coc=int(request.form.get('tienCoc')))
         flash('Lập hợp đồng thành công!', 'success')
-    except ValueError as e:
+    except (ValueError, TypeError) as e:
         flash(str(e), 'danger')
     return redirect('/hop-dong')
 

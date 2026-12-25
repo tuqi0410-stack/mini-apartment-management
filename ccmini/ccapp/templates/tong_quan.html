@@ -43,18 +43,34 @@
     </div>
 </div>
 
-<!-- Bộ lọc doanh thu từ tháng - đến tháng -->
+<!-- Bộ lọc doanh thu kiểu Việt Nam (giống trang Hóa đơn) -->
 <form method="GET" action="/tong-quan" class="card p-3 mb-4 shadow-sm">
     <div class="row g-2 align-items-end">
-        <div class="col-12 col-md-4">
-            <label for="tu_thang" class="form-label fw-semibold mb-1">Doanh thu từ tháng</label>
-            <input type="month" id="tu_thang" name="tu_thang" class="form-control"
-                   value="{{ request.args.get('tu_thang') or tk_doanh_thu.tu_thang }}">
+        <div class="col-6 col-md-2">
+            <label for="tu_thang" class="form-label fw-semibold mb-1">Từ tháng</label>
+            <select id="tu_thang" name="tu_thang" class="form-select">
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {{ 'selected' if m == tk_doanh_thu.tu_thang }}>Tháng {{ m }}</option>
+                {% endfor %}
+            </select>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-6 col-md-2">
+            <label for="tu_nam" class="form-label fw-semibold mb-1">Từ năm</label>
+            <input type="number" id="tu_nam" name="tu_nam" class="form-control"
+                   min="2020" max="2100" value="{{ tk_doanh_thu.tu_nam }}" required>
+        </div>
+        <div class="col-6 col-md-2">
             <label for="den_thang" class="form-label fw-semibold mb-1">Đến tháng</label>
-            <input type="month" id="den_thang" name="den_thang" class="form-control"
-                   value="{{ request.args.get('den_thang') or tk_doanh_thu.den_thang }}">
+            <select id="den_thang" name="den_thang" class="form-select">
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {{ 'selected' if m == tk_doanh_thu.den_thang }}>Tháng {{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="den_nam" class="form-label fw-semibold mb-1">Đến năm</label>
+            <input type="number" id="den_nam" name="den_nam" class="form-control"
+                   min="2020" max="2100" value="{{ tk_doanh_thu.den_nam }}" required>
         </div>
         <div class="col-6 col-md-2 d-grid">
             <button type="submit" class="btn btn-primary">LỌC</button>
@@ -91,7 +107,7 @@
             <div class="card-body">
                 <h5 class="card-title mb-3">
                     {% if dang_loc %}
-                        Doanh thu từ {{ tk_doanh_thu.tu_thang }} đến {{ tk_doanh_thu.den_thang }}
+                        Doanh thu từ {{ tk_doanh_thu.tu_hien_thi }} đến {{ tk_doanh_thu.den_hien_thi }}
                     {% else %}
                         Doanh thu 6 tháng gần nhất
                     {% endif %}
@@ -106,13 +122,13 @@
 <h2 class="h4 mb-3">Hợp đồng sắp hết hạn (trong 30 ngày)</h2>
 {% if hop_dongs_sap_het_han %}
 <div class="row g-3">
-    {% for hd in hop_dongs_sap_het_han %}
+    {% for hd, ho_ten in hop_dongs_sap_het_han %}
     {% set con_lai = (hd.ngayKetThuc - hom_nay).days %}
     <div class="col-12 col-md-4">
         <div class="the-hop-dong h-100 {{ 'the-do' if con_lai <= 7 else 'the-vang' }}">
             <h5 class="text-center mb-3">CĂN HỘ {{ hd.maCan }}</h5>
             <p class="mb-1"><strong>Mã hợp đồng:</strong> {{ "HD" + "{:03d}".format(hd.maHD) }}</p>
-            <p class="mb-1"><strong>Khách:</strong> {{ hd.khachThue.hoTen }}</p>
+            <p class="mb-1"><strong>Khách:</strong> {{ ho_ten }}</p>
             <p class="mb-1"><strong>Kết thúc:</strong> {{ hd.ngayKetThuc.strftime('%d/%m/%Y') }}</p>
             <p class="mb-0"><strong>Còn lại:</strong> {{ con_lai }} ngày</p>
         </div>
@@ -125,7 +141,7 @@
     {% for i in range(1, pages + 1) %}
     <li class="page-item {{ 'active' if i == page }}">
         <a class="page-link"
-           href="/tong-quan?page={{ i }}&tu_thang={{ request.args.get('tu_thang') or '' }}&den_thang={{ request.args.get('den_thang') or '' }}">{{ i }}</a>
+           href="/tong-quan?page={{ i }}&tu_thang={{ request.args.get('tu_thang') or '' }}&tu_nam={{ request.args.get('tu_nam') or '' }}&den_thang={{ request.args.get('den_thang') or '' }}&den_nam={{ request.args.get('den_nam') or '' }}">{{ i }}</a>
     </li>
     {% endfor %}
 </ul>
@@ -135,69 +151,26 @@
 {% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='js/draw.js') }}"></script>
 <script>
     window.onload = function () {
-        const ctxPhong = document.getElementById('bieuDoPhong');
-        if (ctxPhong) {
-            new Chart(ctxPhong, {
-                type: 'pie',
-                data: {
-                    labels: [
-                        'Đang thuê: {{ tk_phong.ti_le_thue }}%',
-                        'Còn trống: {{ tk_phong.ti_le_trong }}%'
-                    ],
-                    datasets: [{
-                        data: [{{ tk_phong.dang_thue }}, {{ tk_phong.trong }}],
-                        backgroundColor: ['#2563EB', '#F59E0B'],
-                        borderWidth: 1
-                    }]
-                },
-                options: {
-                    plugins: {
-                        legend: {
-                            position: 'right'
-                        }
-                    }
-                }
-            });
-        }
+        drawChart(
+            [{{ tk_phong.dang_thue }}, {{ tk_phong.trong }}],
+            ['Đang thuê: {{ tk_phong.ti_le_thue }}%', 'Còn trống: {{ tk_phong.ti_le_trong }}%'],
+            'Số lượng phòng',
+            'pie',
+            'bieuDoPhong',
+            ['#2563EB', '#F59E0B']
+        );
 
-        const ctxDoanhThu = document.getElementById('bieuDoDoanhThu');
-        if (ctxDoanhThu) {
-            new Chart(ctxDoanhThu, {
-                type: 'bar',
-                data: {
-                    labels: {{ tk_doanh_thu.labels | tojson }},
-                    datasets: [{
-                        label: 'Doanh thu (VNĐ)',
-                        data: {{ tk_doanh_thu['values'] | tojson }},
-                        backgroundColor: '#2563EB',
-                        borderRadius: 6
-                    }]
-                },
-                options: {
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            ticks: {
-                                callback: function (value) {
-                                    return value.toLocaleString('vi-VN') + ' đ';
-                                }
-                            }
-                        }
-                    },
-                    plugins: {
-                        tooltip: {
-                            callbacks: {
-                                label: function (context) {
-                                    return 'Doanh thu: ' + context.parsed.y.toLocaleString('vi-VN') + ' đ';
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
+        drawChart(
+            {{ tk_doanh_thu['values'] | tojson }},
+            {{ tk_doanh_thu['labels'] | tojson }},
+            'Doanh thu (VNĐ)',
+            'bar',
+            'bieuDoDoanhThu',
+            '#2563EB'
+        );
     };
 </script>
 {% endblock %}
