@@ -129,7 +129,7 @@ if __name__ == '__main__':
 
         import hashlib
 
-        # u phải đứng trước chu để u có maND = 1 (ThongBao bên dưới gắn với maND = 1)
+
         u = NguoiDung(hoTen='Quản lý', tenDangNhap='admin',
                       matKhau=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()),
                       vaiTro=VaiTroEnum.QUAN_LY)

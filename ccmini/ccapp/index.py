@@ -45,6 +45,7 @@ def logout_process():
     logout_user()
     return redirect('/login')
 
+
 @app.route('/dang-ky')
 @login_required
 def dang_ky_view():
@@ -158,6 +159,7 @@ def lap_hop_dong_process():
         flash(str(e), 'danger')
     return redirect('/hop-dong')
 
+
 @app.route('/hop-dong/<int:ma_hd>/thanh-ly', methods=['POST'])
 @login_required
 def thanh_ly_hop_dong_process(ma_hd):
@@ -168,14 +170,13 @@ def thanh_ly_hop_dong_process(ma_hd):
         flash(str(e), 'danger')
     return redirect('/hop-dong')
 
+
 @app.route('/hoa-don')
 @login_required
 def hoa_don_view():
     dao.ap_dung_phi_phat_qua_han()
-    thang = request.args.get('thang')
-    nam = request.args.get('nam')
-    ky = f"{int(nam):04d}-{int(thang):02d}" if thang and nam else None
-    hoa_dons = dao.load_hoa_don(ky=ky,
+    hoa_dons = dao.load_hoa_don(thang=request.args.get('thang'),
+                                nam=request.args.get('nam'),
                                 trang_thai=request.args.get('trang_thai'))
     han_chot = date.today() - timedelta(days=15)
     return render_template('hoa_don.html', hoa_dons=hoa_dons, han_chot=han_chot,
@@ -183,6 +184,7 @@ def hoa_don_view():
                            tao_url_qr=dao.tao_url_qr,
                            so_tien_can_thu=dao.so_tien_can_thu,
                            hom_nay=date.today())
+
 
 @app.route('/hoa-don/lap', methods=['POST'])
 @login_required
@@ -201,6 +203,7 @@ def lap_hoa_don_process():
         flash(str(e), 'danger')
     return redirect('/hoa-don')
 
+
 @app.route('/api/hoa-don/<int:ma_hoa_don>/pay', methods=['post'])
 @login_required
 def pay_hoa_don(ma_hoa_don):
@@ -213,12 +216,14 @@ def pay_hoa_don(ma_hoa_don):
         return {'status': 500, 'err_msg': str(ex)}
     return {'status': 200, 'phuongThuc': phuong_thuc}
 
+
 @app.route('/quy-dinh')
 @login_required
 def quy_dinh_view():
     if khong_co_quyen_chu():
         return redirect('/')
     return render_template('quy_dinh.html', qd=dao.load_quy_dinh())
+
 
 @app.route('/quy-dinh/luu', methods=['POST'])
 @login_required
@@ -236,6 +241,7 @@ def luu_quy_dinh_process():
     except (ValueError, TypeError) as e:
         flash(str(e), 'danger')
     return redirect('/quy-dinh')
+
 
 @app.route('/doi-mat-khau')
 @login_required
@@ -258,6 +264,8 @@ def doi_mat_khau_process():
     logout_user()
     flash('Đổi mật khẩu thành công! Vui lòng đăng nhập lại.', 'success')
     return redirect('/login')
+
+
 @app.route('/thong-bao')
 @login_required
 def thong_bao_view():
@@ -266,11 +274,13 @@ def thong_bao_view():
     dao.danh_dau_da_doc(current_user.maND)
     return render_template('thong_bao.html', thong_baos=ds, chua_doc=chua_doc)
 
+
 @app.route('/api/thong-bao/da-doc', methods=['POST'])
 @login_required
 def api_danh_dau_da_doc():
     dao.danh_dau_da_doc(current_user.maND)
     return {'status': 200, 'soChuaDoc': 0}
+
 
 @app.context_processor
 def common_responses():
@@ -278,6 +288,7 @@ def common_responses():
         'soChuaDoc': dao.count_unread_notifications(current_user.maND) if current_user.is_authenticated else 0,
         'thongBaoMoi': dao.load_thong_bao(current_user.maND, limit=5) if current_user.is_authenticated else []
     }
+
 
 @login.user_loader
 def load_user(user_id):

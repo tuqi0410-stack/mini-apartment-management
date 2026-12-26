@@ -7,6 +7,7 @@ import calendar
 from urllib.parse import quote
 from ccapp.observer import HoaDonSubject, NguoiDungObserver
 
+
 def authenticate(username, password):
     password = str(hashlib.md5(password.strip().encode('utf-8')).hexdigest())
 
@@ -22,12 +23,14 @@ def count_unread_notifications(ma_nd):
     return ThongBao.query.filter(ThongBao.maND == ma_nd, ThongBao.trangThaiDoc == False).count()
 
 
-def load_hoa_don(ky=None, trang_thai=None):
+def load_hoa_don(thang=None, nam=None, trang_thai=None):
     query = (db.session.query(HoaDon, HopDong.maCan, KhachThue.hoTen)
              .join(HopDong, HoaDon.maHD == HopDong.maHD)
              .join(KhachThue, HopDong.maKhach == KhachThue.maKhach))
-    if ky:
-        query = query.filter(HoaDon.kyHoaDon == ky)
+    if thang:
+        query = query.filter(HoaDon.kyHoaDon.endswith(f"-{int(thang):02d}"))
+    if nam:
+        query = query.filter(HoaDon.kyHoaDon.startswith(f"{int(nam):04d}-"))
     if trang_thai:
         query = query.filter(HoaDon.trangThaiThanhToan == trang_thai)
     return query.order_by(HoaDon.maHoaDon.desc()).all()
@@ -107,6 +110,7 @@ def lap_hoa_don(ma_hd, ky, dien_moi, nuoc_moi, phi_phat_sinh):
 def load_quy_dinh():
     return QuyDinh.get_instance()
 
+
 def cap_nhat_quy_dinh(dien, nuoc, dich_vu, nguoi_toi_da, phi_phat, gia_thue):
     if min(dien, nuoc, dich_vu, phi_phat, gia_thue) < 0 or nguoi_toi_da < 1:
         raise ValueError('Giá trị không hợp lệ: không được âm, số người tối đa phải từ 1!')
@@ -119,6 +123,7 @@ def cap_nhat_quy_dinh(dien, nuoc, dich_vu, nguoi_toi_da, phi_phat, gia_thue):
     qd.giaThuePhong = gia_thue
     db.session.commit()
 
+
 def doi_mat_khau(ma_nd, mk_cu, mk_moi, mk_xac_nhan):
     nd = NguoiDung.query.get(ma_nd)
     mk_cu = str(hashlib.md5(mk_cu.strip().encode('utf-8')).hexdigest())
@@ -130,6 +135,7 @@ def doi_mat_khau(ma_nd, mk_cu, mk_moi, mk_xac_nhan):
 
     nd.matKhau = str(hashlib.md5(mk_moi.strip().encode('utf-8')).hexdigest())
     db.session.commit()
+
 
 def loc_can_ho(kw=None, tinh_trang=None):
     query = CanHo.query
@@ -149,6 +155,7 @@ def load_can_ho(kw=None, tinh_trang=None, page=1):
 def count_can_ho(kw=None, tinh_trang=None):
     return loc_can_ho(kw, tinh_trang).count()
 
+
 def check_existing_username(username):
     return NguoiDung.query.filter(NguoiDung.tenDangNhap == username.strip()).first()
 
@@ -161,16 +168,6 @@ def add_nguoi_dung(ho_ten, username, password):
     db.session.add(nd)
     db.session.commit()
 
-
-
-
-
-
-
-
-
-
-#hello Khiêm
 
 def thong_ke_tinh_trang_phong():
     rows = (db.session.query(CanHo.tinhTrang, func.count(CanHo.maCan))
@@ -339,13 +336,6 @@ def thanh_ly_hop_dong(ma_hd):
     hd.trangThai = 'Đã thanh lý'
     hd.canHo.tinhTrang = 'Trống'
     db.session.commit()
-
-
-
-
-
-
-
 
 
 def _cau_hinh_vietqr():
