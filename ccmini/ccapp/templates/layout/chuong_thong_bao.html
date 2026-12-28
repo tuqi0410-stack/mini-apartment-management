@@ -1,17 +1,17 @@
-<li class="nav-item dropdown me-2">
-    <a class="nav-link position-relative px-2" href="#" id="btnChuong"
+<li class="nav-item dropdown {{ 'position-static' if mobile_bell else 'me-2 d-none d-md-block' }}">
+    <a class="nav-link position-relative px-2" href="#"
        data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
-        <i class="bi {{ 'bi-bell-fill' if soChuaDoc > 0 else 'bi-bell' }} "></i>
+        <i class="bi {{ 'bi-bell-fill' if soChuaDoc > 0 else 'bi-bell' }} {{ 'fs-5' if mobile_bell }}"></i>
         {% if soChuaDoc > 0 %}
-            <span id="badgeChuong"
-                  class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
                   style="font-size:.65rem; margin-top:8px; margin-left:-6px;">
                 {{ soChuaDoc if soChuaDoc < 100 else '99+' }}
             </span>
         {% endif %}
     </a>
 
-    <ul class="dropdown-menu dropdown-menu-end shadow-sm p-0" style="width:340px;">
+    <ul class="dropdown-menu dropdown-menu-end position-absolute shadow-sm p-0"
+        style="width:340px; max-width:calc(100vw - 24px); right:0; left:auto;">
         <li class="px-3 py-2 border-bottom fw-bold">Thông báo</li>
         {% for tb in thongBaoMoi %}
             <li>

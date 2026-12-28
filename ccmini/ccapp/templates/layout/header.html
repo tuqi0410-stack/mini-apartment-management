@@ -2,10 +2,17 @@
     <div class="container-fluid">
         <a class="navbar-brand" href="/">QUẢN LÝ CCMINI</a>
         {% if current_user.is_authenticated %}
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuChinh"
-                aria-controls="menuChinh" aria-expanded="false" aria-label="Mở menu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+        <div class="d-flex align-items-center position-relative d-md-none">
+            <ul class="navbar-nav flex-row me-3">
+                {% with mobile_bell=True %}
+                {% include 'layout/chuong_thong_bao.html' %}
+                {% endwith %}
+            </ul>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuChinh"
+                    aria-controls="menuChinh" aria-expanded="false" aria-label="Mở menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
         <div class="collapse navbar-collapse" id="menuChinh">
             <ul class="navbar-nav me-auto">
                 {% if current_user.vaiTro.name == 'CHU_CAN_HO' %}
