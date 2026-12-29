@@ -344,8 +344,8 @@ def _cau_hinh_vietqr():
     except ImportError:
         c = None
     return (getattr(c, 'VIETQR_BANK_ID', 'vcb'),
-            getattr(c, 'VIETQR_ACCOUNT_NO', '1036350308'),
-            getattr(c, 'VIETQR_ACCOUNT_NAME', 'HUYNH PHAM KIM PHUNG'))
+            getattr(c, 'VIETQR_ACCOUNT_NO', '000000000'),
+            getattr(c, 'VIETQR_ACCOUNT_NAME', 'CHU CAN HO'))
 
 
 def so_tien_can_thu(hoa_don):
