@@ -343,9 +343,9 @@ def _cau_hinh_vietqr():
         from ccapp import config_local as c
     except ImportError:
         c = None
-    return (getattr(c, 'VIETQR_BANK_ID', 'vcb'),
-            getattr(c, 'VIETQR_ACCOUNT_NO', '000000000'),
-            getattr(c, 'VIETQR_ACCOUNT_NAME', 'CHU CAN HO'))
+    return (getattr(c, 'VIETQR_BANK_ID', 'ICB'),
+            getattr(c, 'VIETQR_ACCOUNT_NO', '109882384150'),
+            getattr(c, 'VIETQR_ACCOUNT_NAME', 'TRAN PHAM THIEN QUI'))
 
 
 def so_tien_can_thu(hoa_don):
